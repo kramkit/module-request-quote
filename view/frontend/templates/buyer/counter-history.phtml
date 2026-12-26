@@ -1,0 +1,28 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$request = $block->getParentBlock()->getData('quote_request');
+$lines = $block->getData('feedback');
+?>
+<ul class="kramkit-quote__feedback">
+    <?php foreach ($request['items'] as $item): ?>
+        <?php $entry = $lines[$item['item_id']] ?? null; ?>
+        <?php if ($entry): ?>
+            <li>
+                <strong><?= $escaper->escapeHtml(__('%1 (%2)', $item['name'], $item['sku'])) ?></strong>
+                <?php if ($item['options'] !== ''): ?>
+                    <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                <?php endif; ?>
+                <?php if ($entry['unit_price'] !== null): ?>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Proposed unit price: %1',
+                        $block->amount($entry['unit_price'], $request['currency'])
+                    )) ?></p>
+                <?php endif; ?>
+                <?php if ($entry['note'] !== null): ?>
+                    <p class="kramkit-quote__text"><?= $escaper->escapeHtml($entry['note']) ?></p>
+                <?php endif; ?>
+            </li>
+        <?php endif; ?>
+    <?php endforeach; ?>
+</ul>

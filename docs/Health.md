@@ -1,0 +1,9 @@
+# Quote Health
+
+Open **Sales → Operations → Quote Health**, select a store view and choose **Check Health**. The page requires permission to configure quote requests and view the quote inbox. **Open Configuration** opens the module settings for that store view, and **Open Quote Inbox** opens the request list filtered to that store view.
+
+Review the effective configuration for the master switch, product-listing actions, guest requests, sales offers, event export, offer conversion, margin controls, email updates and reminders. Payment checks show whether supported offline methods are enabled and whether the local Stripe setup meets the module's checks. Email setup checks Magento's email switch and the store email identities required by the active features. Verify email, delivery and payments with a controlled test before launch.
+
+The cron panel reads Magento's retained results for email updates, reminders, guest verification cleanup and payment reconciliation. Cron results apply to the installation. A recent success means Magento recorded a successful run within 10 minutes for email updates or reminders, or 20 minutes for guest verification cleanup or payment reconciliation. Use **No recent success**, **Last run missed** and **Last result failed** to decide when to check the default cron group and the affected job. Magento can delete old schedule records before the 24-hour lookback. A successful cron job may have found no work to process.
+
+Opening the page performs a read-only check. One database request combines 12 index-aligned cron lookups, each returning at most one timestamp for a job and result status within the lookback window. The page sends no test messages, calls no payment provider, reads no customer or quote records, and displays no credentials, contact values or cron messages.

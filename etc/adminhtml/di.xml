@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="KramKit\RequestQuote\Model\Checkout\Lines">
+        <plugin name="kramkit_rfq_standalone_inventory" type="KramKit\RequestQuote\Plugin\SalesInventory"/>
+    </type>
+    <type name="Magento\InventorySalesApi\Model\GetProductAvailableQtyInterface">
+        <plugin name="kramkit_rfq_source_qty" type="KramKit\RequestQuote\Plugin\SalesInventory" sortOrder="1000"/>
+    </type>
+    <type name="Magento\InventoryReservationsApi\Model\GetReservationsQuantityInterface">
+        <plugin name="kramkit_rfq_reserved_qty" type="KramKit\RequestQuote\Plugin\SalesInventory" sortOrder="1000"/>
+    </type>
+    <type name="Magento\InventorySalesApi\Model\GetStockItemDataInterface">
+        <plugin name="kramkit_rfq_stock_data" type="KramKit\RequestQuote\Plugin\SalesInventory" sortOrder="1000"/>
+    </type>
+</config>

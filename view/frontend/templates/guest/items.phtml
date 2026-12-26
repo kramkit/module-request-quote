@@ -1,0 +1,58 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Guest\Portal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$parent = $block->getParentBlock();
+$request = $parent->getData('quote_request') ?? $parent->getData('preview');
+$prices = ($request['subtotal'] ?? null) !== null;
+?>
+<div class="kramkit-quote__table" role="region" aria-labelledby="kramkit-guest-items-heading" tabindex="0">
+    <table class="data table kramkit-quote__responsive">
+        <thead>
+        <tr>
+            <th scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+            <?php if ($prices): ?>
+                <th scope="col"><?= $escaper->escapeHtml(__('Offered unit price')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Offered line total')) ?></th>
+            <?php endif; ?>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($request['items'] as $item): ?>
+            <tr>
+                <th scope="row">
+                    <?= $escaper->escapeHtml($item['name']) ?>
+                    <span class="kramkit-quote__sku"><?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?></span>
+                    <?php if ($item['options'] !== ''): ?>
+                        <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                    <?php endif; ?>
+                </th>
+                <td>
+                    <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                        <?= $escaper->escapeHtml(__('Quantity')) ?>
+                    </span>
+                    <?= $escaper->escapeHtml($block->quantity((string)$item['qty'])) ?>
+                </td>
+                <?php if ($prices): ?>
+                    <td class="kramkit-quote__amount">
+                        <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                            <?= $escaper->escapeHtml(__('Offered unit price')) ?>
+                        </span>
+                        <?= $escaper->escapeHtml($item['unit_price'] === null
+                            ? __('Pending')
+                            : $block->amount((string)$item['unit_price'], $request['currency'])) ?>
+                    </td>
+                    <td class="kramkit-quote__amount">
+                        <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                            <?= $escaper->escapeHtml(__('Offered line total')) ?>
+                        </span>
+                        <?= $escaper->escapeHtml($item['row_total'] === null
+                            ? __('Pending')
+                            : $block->amount((string)$item['row_total'], $request['currency'])) ?>
+                    </td>
+                <?php endif; ?>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

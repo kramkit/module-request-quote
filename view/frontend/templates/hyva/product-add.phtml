@@ -1,0 +1,14 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\RequestQuote\Block\Buyer\ProductAction $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$product = $block->getProduct();
+?>
+<?php if ($product && in_array($product->getTypeId(), ['simple', 'virtual', 'configurable'], true) && $product->isSaleable()): ?>
+    <button type="submit" form="product_addtocart_form"
+            formaction="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/edit', ['_secure' => true])) ?>"
+            name="quote_action" value="product" class="btn btn-secondary">
+        <?= $escaper->escapeHtml(__('Add to Quote List')) ?>
+    </button>
+<?php endif; ?>

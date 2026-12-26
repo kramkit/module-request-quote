@@ -1,0 +1,15 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Adminhtml\Request\OrderLink $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$link = $block->getRequestLink();
+?>
+<?php if ($link): ?>
+    <tr>
+        <th><?= $escaper->escapeHtml(__('Quote Request')) ?></th>
+        <td>
+            <a href="<?= $escaper->escapeUrl($link['url']) ?>">
+                <?= $escaper->escapeHtml(__('#%1, accepted revision %2', $link['id'], $link['version'])) ?>
+            </a>
+        </td>
+    </tr>
+<?php endif; ?>

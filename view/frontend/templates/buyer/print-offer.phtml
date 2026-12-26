@@ -1,0 +1,113 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage|\KramKit\RequestQuote\Block\Guest\Portal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$offer = $block->getData('printable_offer');
+$currency = $offer['currency'];
+[$status, $statusDetail] = \KramKit\RequestQuote\Model\PrintableOffer::statusPresentation($offer);
+$backUrl = $block instanceof \KramKit\RequestQuote\Block\Guest\Portal
+    ? $block->portalUrl('view', ['id' => $offer['request_id']])
+    : $block->getUrl('requestquote/request/view', ['id' => $offer['request_id'], '_secure' => true]);
+?>
+<article class="kramkit-print-offer" aria-labelledby="kramkit-proposal-title">
+    <div class="kramkit-print-offer__toolbar">
+        <a href="<?= $escaper->escapeUrl($backUrl) ?>"><?= $escaper->escapeHtml(__('Back to Quote Request')) ?></a>
+        <?php if ($block->getData('offer_pdf_unavailable')): ?>
+            <p role="status"><?= $escaper->escapeHtml(__('The proposal PDF is currently unavailable.')) ?></p>
+        <?php endif; ?>
+        <p><?= $escaper->escapeHtml(__('Use your browser’s Print command to print or save as PDF.')) ?></p>
+    </div>
+
+    <header class="kramkit-print-offer__header">
+        <p class="kramkit-print-offer__store"><?= $escaper->escapeHtml($offer['store_name']) ?></p>
+        <h1 id="kramkit-proposal-title"><?= $escaper->escapeHtml(__('Quote Proposal')) ?></h1>
+        <p class="kramkit-print-offer__reference">
+            <?= $escaper->escapeHtml(__('Request #%1, Version %2', $offer['request_id'], $offer['version'])) ?>
+        </p>
+        <dl class="kramkit-print-offer__facts">
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Offer issued')) ?></dt>
+                <dd><time datetime="<?= $escaper->escapeHtmlAttr($block->dateTimeAttribute($offer['created_at'])) ?>">
+                    <?= $escaper->escapeHtml($block->utcDate($offer['created_at'])) ?>
+                </time></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Offer expiration')) ?></dt>
+                <dd>
+                    <?php if ($offer['expires_at'] === null): ?>
+                        <?= $escaper->escapeHtml(__('No expiration recorded')) ?>
+                    <?php else: ?>
+                        <time datetime="<?= $escaper->escapeHtmlAttr($block->dateTimeAttribute($offer['expires_at'])) ?>">
+                            <?= $escaper->escapeHtml($block->utcDate($offer['expires_at'])) ?>
+                        </time>
+                    <?php endif; ?>
+                </dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Currency')) ?></dt>
+                <dd><?= $escaper->escapeHtml($currency) ?></dd>
+            </div>
+        </dl>
+        <p class="kramkit-print-offer__status">
+            <strong><?= $escaper->escapeHtml($status) ?></strong>
+            <?php if ($statusDetail !== null): ?>
+                <span><?= $escaper->escapeHtml($statusDetail) ?></span>
+            <?php endif; ?>
+        </p>
+    </header>
+
+    <section aria-labelledby="kramkit-proposal-items">
+        <h2 id="kramkit-proposal-items"><?= $escaper->escapeHtml(__('Offered items')) ?></h2>
+        <div class="kramkit-print-offer__table" role="region" aria-labelledby="kramkit-proposal-items" tabindex="0">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                        <th scope="col" class="kramkit-print-offer__number"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                        <th scope="col" class="kramkit-print-offer__number"><?= $escaper->escapeHtml(__('Unit price')) ?></th>
+                        <th scope="col" class="kramkit-print-offer__number"><?= $escaper->escapeHtml(__('Line total')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($offer['items'] as $item): ?>
+                        <tr>
+                            <th scope="row">
+                                <?= $escaper->escapeHtml($item['name']) ?>
+                                <span class="kramkit-print-offer__sku">
+                                    <?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?>
+                                </span>
+                                <?php if ($item['options'] !== ''): ?>
+                                    <span class="kramkit-print-offer__options"><?= $escaper->escapeHtml(
+                                        $item['options']
+                                    ) ?></span>
+                                <?php endif; ?>
+                            </th>
+                            <td class="kramkit-print-offer__number">
+                                <?= $escaper->escapeHtml($block->quantity((string)$item['qty'])) ?>
+                            </td>
+                            <td class="kramkit-print-offer__number">
+                                <?= $escaper->escapeHtml($item['unit_price']) ?>
+                            </td>
+                            <td class="kramkit-print-offer__number">
+                                <?= $escaper->escapeHtml($item['row_total']) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="kramkit-print-offer__total">
+            <dl>
+                <dt><?= $escaper->escapeHtml(__('Offered subtotal')) ?></dt>
+                <dd><?= $escaper->escapeHtml($block->amount($offer['subtotal'], $currency)) ?></dd>
+            </dl>
+            <p><?= $escaper->escapeHtml(__('Prices exclude tax and shipping.')) ?></p>
+        </div>
+    </section>
+
+    <?php if ($offer['message'] !== ''): ?>
+        <section class="kramkit-print-offer__message" aria-labelledby="kramkit-proposal-message">
+            <h2 id="kramkit-proposal-message"><?= $escaper->escapeHtml(__('Seller Message')) ?></h2>
+            <p><?= $escaper->escapeHtml($offer['message']) ?></p>
+        </section>
+    <?php endif; ?>
+</article>

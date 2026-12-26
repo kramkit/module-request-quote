@@ -1,0 +1,38 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Guest\Portal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$preview = $block->getData('preview');
+?>
+<div class="kramkit-quote">
+    <div class="kramkit-quote__links">
+        <a href="<?= $escaper->escapeUrl($block->portalUrl()) ?>">
+            <?= $escaper->escapeHtml(__('Back to Guest Quote Requests')) ?>
+        </a>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart', ['_secure' => true, '_nosid' => true])) ?>">
+            <?= $escaper->escapeHtml(__('Back to Cart')) ?>
+        </a>
+    </div>
+    <?php if (!$preview): ?>
+        <p><?= $escaper->escapeHtml($block->getData('cart_error')) ?></p>
+        </div>
+        <?php return; ?>
+    <?php endif; ?>
+
+    <section aria-labelledby="kramkit-guest-items-heading">
+        <h2 id="kramkit-guest-items-heading"><?= $escaper->escapeHtml(__('Cart items to quote')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Quote currency: %1', $preview['currency'])) ?></p>
+        <?= $block->getChildHtml('items') /* @noEscape */ ?>
+    </section>
+    <form method="post" class="kramkit-quote__response"
+          action="<?= $escaper->escapeUrl($block->portalUrl('submit')) ?>">
+        <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+        <input type="hidden" name="fingerprint" value="<?= $escaper->escapeHtmlAttr($preview['fingerprint']) ?>">
+        <input type="hidden" name="submission_token"
+               value="<?= $escaper->escapeHtmlAttr($block->getData('submission_token')) ?>">
+        <label for="kramkit-guest-message"><?= $escaper->escapeHtml(__('Message to the seller (optional)')) ?></label>
+        <textarea id="kramkit-guest-message" name="message" rows="4" maxlength="2000"
+                  aria-describedby="kramkit-guest-message-hint"></textarea>
+        <p id="kramkit-guest-message-hint"><?= $escaper->escapeHtml(__('Up to 2,000 characters.')) ?></p>
+        <button type="submit" class="action primary btn btn-primary"><?= $escaper->escapeHtml(__('Submit Quote Request')) ?></button>
+    </form>
+</div>

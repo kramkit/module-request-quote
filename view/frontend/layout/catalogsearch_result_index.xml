@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="catalogsearch.product.addto">
+            <block class="KramKit\RequestQuote\Block\Buyer\ListAction"
+                   name="kramkit.requestquote.search.add" after="-" ifconfig="kramkit_requestquote/general/enabled">
+                <action method="setTemplate" ifconfig="kramkit_requestquote/general/listing">
+                    <argument name="template" xsi:type="string">KramKit_RequestQuote::buyer/list-add.phtml</argument>
+                </action>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

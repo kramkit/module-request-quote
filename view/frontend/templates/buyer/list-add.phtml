@@ -1,0 +1,15 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\ListAction $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$product = $block->getProduct();
+?>
+<?php if ($product->getTypeId() === 'configurable' || $product->getHasOptions()): ?>
+<div><a href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>"
+    aria-label="<?= $escaper->escapeHtmlAttr(__('Choose quote options for %1', $product->getName())) ?>"
+><?= $escaper->escapeHtml(__('Choose Quote Options')) ?></a></div>
+<?php else: ?>
+<div><button type="button" class="action secondary"
+    data-post='<?= /* @noEscape */ $block->getQuotePostData((int)$product->getId()) ?>'
+    aria-label="<?= $escaper->escapeHtmlAttr(__('Add to Quote List: %1', $product->getName())) ?>"
+><?= $escaper->escapeHtml($block->getAddLabel()) ?></button></div>
+<?php endif; ?>

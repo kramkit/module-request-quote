@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="cart.summary">
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.cart.link"
+                   template="KramKit_RequestQuote::buyer/cart-link.phtml" after="-"
+                   ifconfig="kramkit_requestquote/general/enabled">
+                <arguments>
+                    <argument name="allow_copy" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="checkout.cart.empty.widget">
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.empty.cart.link"
+                   template="KramKit_RequestQuote::buyer/cart-link.phtml"
+                   ifconfig="kramkit_requestquote/general/enabled"/>
+        </referenceContainer>
+        <referenceContainer name="cart.summary">
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.guest.link"
+                   after="-" ifconfig="kramkit_requestquote/general/enabled">
+                <action method="setTemplate" ifconfig="kramkit_requestquote/general/guest">
+                    <argument name="template" xsi:type="string">KramKit_RequestQuote::buyer/guest-link.phtml</argument>
+                </action>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="checkout.cart.empty.widget">
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.guest.empty"
+                   after="-" ifconfig="kramkit_requestquote/general/enabled">
+                <action method="setTemplate" ifconfig="kramkit_requestquote/general/guest">
+                    <argument name="template" xsi:type="string">KramKit_RequestQuote::buyer/guest-link.phtml</argument>
+                </action>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

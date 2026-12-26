@@ -1,0 +1,24 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="checkout-methods-items">
+    <?php if ($block->getData('allow_copy')): ?>
+        <p><a class="action secondary btn btn-secondary" href="<?= $escaper->escapeUrl(
+            $block->getUrl('requestquote/request/create', ['_secure' => true])
+        ) ?>">
+            <?= $escaper->escapeHtml(__('Request a Quote')) ?>
+        </a></p>
+        <form action="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/edit', ['_secure' => true])) ?>"
+              method="post">
+            <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+            <input type="hidden" name="quote_action" value="cart">
+            <button type="submit" class="action secondary btn btn-secondary">
+                <?= $escaper->escapeHtml(__('Copy Cart to Quote List')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/basket', ['_secure' => true])) ?>">
+        <?= $escaper->escapeHtml(__('View My Quote List')) ?>
+    </a></p>
+</div>

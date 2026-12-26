@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+namespace KramKit\RequestQuote\Controller\Guest;
+
+use KramKit\RequestQuote\Model\Guest\Identity;
+use KramKit\RequestQuote\Model\OfferComparison;
+use KramKit\RequestQuote\Model\Query;
+use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\ResultInterface;
+use Magento\Framework\Exception\AuthorizationException;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Exception\NotFoundException;
+use Magento\Store\Model\StoreManagerInterface;
+
+class Compare extends Portal implements HttpGetActionInterface
+{
+    public function __construct(
+        Context $context,
+        Identity $identity,
+        private readonly Query $query,
+        private readonly OfferComparison $comparison,
+        private readonly StoreManagerInterface $stores
+    ) {
+        parent::__construct($context, $identity);
+    }
+
+    public function execute(): ResultInterface
+    {
+        if (!$this->identity->isVerified()) {
+            return $this->redirect();
+        }
+        $http = $this->context->getRequest();
+        $id = $this->positiveInt($http->getParam('id'));
+        if ($id === null) {
+            throw new NotFoundException(__('Quote offer not found.'));
+        }
+        try {
+            $request = $this->query->getForGuest($id);
+            $name = (string)$this->stores->getStore((int)$request['store_id'])->getFrontendName();
+            $comparison = $this->comparison->build(
+                $request,
+                $http->getParam('first'),
+                $http->getParam('second'),
+                $name,
+                gmdate('Y-m-d H:i:s')
+            );
+        } catch (NoSuchEntityException $exception) {
+            throw new NotFoundException(__('Quote offer not found.'), $exception);
+        } catch (AuthorizationException) {
+            return $this->redirect();
+        } catch (LocalizedException) {
+            $this->context->getMessageManager()->addErrorMessage(
+                __('The offers could not be verified. Please review your quote request.')
+            );
+            return $this->redirect('requestquote/guest/view', ['id' => $id]);
+        }
+        return $this->page(__('Compare Offers for Request #%1', $id), [
+            'comparison' => $comparison,
+            'request_id' => $id,
+        ])
+            ->setHeader('X-Robots-Tag', 'noindex, nofollow', true);
+    }
+}

@@ -1,0 +1,13 @@
+<!--@subject {{trans "Your quote offer expires soon"}} @-->
+<!--@vars {
+"var request_id":"Quote Request ID",
+"var revision":"Revision Number",
+"var guest":"Guest Request"
+} @-->
+<p>{{trans "Your offer for quote request #%request_id (revision %revision) expires soon." request_id=$request_id revision=$revision}}</p>
+{{depend guest}}
+<p><a href="{{var this.getUrl($store,'requestquote/guest/index',[_nosid:1,_secure:1])|escape}}">{{trans "View your quote requests"}}</a></p>
+{{/depend}}
+{{if guest}}{{else}}
+<p><a href="{{var this.getUrl($store,'requestquote/request/index',[_nosid:1,_secure:1])|escape}}">{{trans "View your quote requests"}}</a></p>
+{{/if}}

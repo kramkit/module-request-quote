@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="kramkit.requestquote.category.add" remove="true"/>
+        <referenceBlock name="kramkit.requestquote.search.add" remove="true"/>
+        <referenceBlock name="kramkit.requestquote.advanced.search.add" remove="true"/>
+        <referenceBlock name="catalog.list.item.addto">
+            <block class="KramKit\RequestQuote\Block\Buyer\ListAction"
+                   name="kramkit.requestquote.hyva.list.add" ifconfig="kramkit_requestquote/general/enabled">
+                <action method="setTemplate" ifconfig="kramkit_requestquote/general/listing">
+                    <argument name="template" xsi:type="string">KramKit_RequestQuote::hyva/list-add.phtml</argument>
+                </action>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,13 @@
+<!--@subject {{trans "Quote request update"}} @-->
+<!--@vars {
+"var request_id":"Quote Request ID",
+"var revision":"Revision Number"
+} @-->
+<p>
+    {{trans "Quote request #%request_id was updated (revision %revision)." request_id=$request_id revision=$revision}}
+</p>
+<p>
+    <a href="{{var this.getUrl($store,'customer/account/',[_nosid:1,_secure:1])|escape}}">
+        {{trans "Sign in to your account"}}
+    </a>
+</p>

@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_RequestQuote::css/table-scroll.css"/>
+        <css src="KramKit_RequestQuote::css/approvals.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\RequestQuote\Block\Adminhtml\Request\Detail" name="kramkit.requestquote.detail"
+                   template="KramKit_RequestQuote::request/detail.phtml">
+                <arguments>
+                    <argument name="targets" xsi:type="object">KramKit\RequestQuote\ViewModel\Targets</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="kramkit.requestquote.approval.history"
+                       as="approval_history" template="KramKit_RequestQuote::request/approvals.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

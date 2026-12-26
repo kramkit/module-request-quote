@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_RequestQuote::css/buyer.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\RequestQuote\Block\Guest\Portal" name="kramkit.requestquote.guest"
+                   template="KramKit_RequestQuote::guest/index.phtml" cacheable="false"/>
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.preferences"
+                   template="KramKit_RequestQuote::buyer/preferences.phtml" after="-" cacheable="false">
+                <arguments>
+                    <argument name="communication" xsi:type="object">KramKit\RequestQuote\ViewModel\Communication</argument>
+                    <argument name="guest_portal" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

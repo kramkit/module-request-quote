@@ -1,0 +1,71 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$template = $block->getData('list_template');
+$basketUrl = $block->getUrl('requestquote/request/basket', ['_secure' => true, '_fragment' => 'quote-list-templates']);
+$appendUrl = $block->getUrl('requestquote/request/template', ['_secure' => true]);
+?>
+<div class="kramkit-quote kramkit-quote-list">
+    <div class="kramkit-quote__links">
+        <a href="<?= $escaper->escapeUrl($basketUrl) ?>">
+            <?= $escaper->escapeHtml(__('Back to My Quote List')) ?>
+        </a>
+    </div>
+    <section class="kramkit-quote-list__edit" aria-labelledby="quote-template-preview">
+        <div>
+            <h2 id="quote-template-preview" class="kramkit-quote__text"><?= $escaper->escapeHtml($template['name']) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Target currency: %1', $template['currency'])) ?></p>
+        </div>
+        <?php foreach ($template['items'] as $item): ?>
+            <article class="kramkit-quote-list__panel">
+                <h3 class="kramkit-quote__text"><?= $escaper->escapeHtml($item['name']) ?></h3>
+                <dl class="kramkit-quote__summary">
+                    <div>
+                        <dt><?= $escaper->escapeHtml(__('SKU')) ?></dt>
+                        <dd class="kramkit-quote__text"><?= $escaper->escapeHtml($item['sku']) ?></dd>
+                    </div>
+                    <div>
+                        <dt><?= $escaper->escapeHtml(__('Quantity')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->quantity((string)$item['qty'])) ?></dd>
+                    </div>
+                    <?php if ($item['options'] !== ''): ?>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Selected options')) ?></dt>
+                            <dd class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($item['target_price'] !== null): ?>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Target unit price')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($block->amount(
+                                $block->quantity((string)$item['target_price']),
+                                $template['currency']
+                            )) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                </dl>
+                <?php if ($item['buyer_note'] !== ''): ?>
+                    <p><strong><?= $escaper->escapeHtml(__('Item note')) ?></strong>
+                        <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['buyer_note']) ?></span>
+                    </p>
+                <?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+        <?php if ($template['message'] !== ''): ?>
+            <section class="kramkit-quote-list__panel" aria-labelledby="quote-template-message">
+                <h3 id="quote-template-message"><?= $escaper->escapeHtml(__('Message to the seller')) ?></h3>
+                <p class="kramkit-quote__text"><?= $escaper->escapeHtml($template['message']) ?></p>
+            </section>
+        <?php endif; ?>
+        <form action="<?= $escaper->escapeUrl($appendUrl) ?>" method="post">
+            <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+            <input type="hidden" name="template_action" value="append">
+            <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($block->getData('basket_revision')) ?>">
+            <input type="hidden" name="template_id" value="<?= $escaper->escapeHtmlAttr($template['template_id']) ?>">
+            <input type="hidden" name="template_revision" value="<?= $escaper->escapeHtmlAttr($template['revision']) ?>">
+            <button type="submit" class="action primary btn btn-primary">
+                <?= $escaper->escapeHtml(__('Add Template Items')) ?>
+            </button>
+        </form>
+    </section>
+</div>

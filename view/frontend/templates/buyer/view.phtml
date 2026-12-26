@@ -1,0 +1,231 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$request = $block->getData('quote_request');
+$currency = $request['currency'];
+$hasOffer = $request['subtotal'] !== null;
+$comparison = $block->offerComparison($request['history'], $currency);
+$historical = $hasOffer && in_array($request['status'], ['countered', 'cancelled', 'expired', 'declined'], true);
+?>
+<div class="kramkit-quote">
+    <?php if (($request['origin'] ?? '') === 'sales'): ?>
+        <p><?= $escaper->escapeHtml(__('Our sales team prepared this offer for your account.')) ?></p>
+    <?php endif; ?>
+    <div class="kramkit-quote__links">
+        <a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/index', ['_secure' => true])) ?>">
+            <?= $escaper->escapeHtml(__('Back to My Quote Requests')) ?>
+        </a>
+        <?php if ($request['items']): ?>
+            <form action="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/edit', ['_secure' => true])) ?>"
+                  method="post">
+                <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                <input type="hidden" name="quote_action" value="repeat">
+                <input type="hidden" name="id" value="<?= (int)$request['request_id'] ?>">
+                <button type="submit" class="action secondary btn btn-secondary">
+                    <?= $escaper->escapeHtml(__('Copy Items to Quote List')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    </div>
+
+    <?php $paymentState = $block->getData('payment_state'); ?>
+    <?php $waiting = (bool)$block->getData('payment_return_pending'); ?>
+    <?php if ($paymentState): ?>
+        <section class="kramkit-quote__payment">
+            <h2><?= $escaper->escapeHtml(__('Card payment')) ?></h2>
+            <p role="status"><?= $escaper->escapeHtml($waiting
+                ? __('Payment confirmation is pending. Check the payment status before trying to pay again.')
+                : match ($paymentState) {
+                    'paid' => __('Payment received.'),
+                    'expired' => __('Payment expired. The unpaid order was canceled.'),
+                    'review' => __('The store is checking this payment. Contact the seller before paying again.'),
+                    'checking' => __('Payment confirmation is pending. Check the order before retrying.'),
+                    default => __('Your order was placed. Complete payment or check its status with Stripe.'),
+                }) ?></p>
+            <?php if (in_array($paymentState, ['pending', 'open', 'checking'], true)): ?>
+                <form action="<?= $escaper->escapeUrl($block->getUrl('requestquote/payment/resume', ['_secure' => true])) ?>"
+                      method="post">
+                    <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                    <input type="hidden" name="id" value="<?= (int)$request['request_id'] ?>">
+                    <?php if ($waiting): ?>
+                        <input type="hidden" name="check_only" value="1">
+                    <?php endif; ?>
+                    <button class="action primary btn btn-primary" type="submit">
+                        <?= $escaper->escapeHtml($waiting ? __('Check Payment Status') : __('Check or Continue Payment')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+    <dl class="kramkit-quote__summary">
+        <div>
+            <dt><?= $escaper->escapeHtml(__('Status')) ?></dt>
+            <dd><?= $escaper->escapeHtml($block->statusLabel($request['status'])) ?></dd>
+        </div>
+        <div>
+            <dt><?= $escaper->escapeHtml(__('Quote currency')) ?></dt>
+            <dd><?= $escaper->escapeHtml($currency) ?></dd>
+        </div>
+        <?php if ($request['expires_at'] !== null): ?>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Offer expiration')) ?></dt>
+                <dd>
+                    <time datetime="<?= $escaper->escapeHtmlAttr($block->dateTimeAttribute($request['expires_at'])) ?>">
+                        <?= $escaper->escapeHtml($block->utcDate($request['expires_at'])) ?>
+                    </time>
+                </dd>
+            </div>
+        <?php endif; ?>
+    </dl>
+
+    <?php if ($request['status'] === 'accepted'): ?>
+        <div class="message success kramkit-quote__accepted">
+            <?= $escaper->escapeHtml(__('Your acceptance was recorded.')) ?>
+            <?php if (empty($request['checkout_enabled'])): ?>
+                <?= $escaper->escapeHtml(__('The seller follows up manually to arrange checkout and order placement.')) ?>
+                <?= $escaper->escapeHtml(__('Your cart stays as it is.')) ?>
+            <?php elseif ($request['expires_at'] <= gmdate('Y-m-d H:i:s')): ?>
+                <?= $escaper->escapeHtml(__('The order deadline has passed. Contact the seller for a new offer.')) ?>
+            <?php endif; ?>
+        </div>
+    <?php elseif ($request['status'] === 'ordered' && !empty($request['order_increment_id'])): ?>
+        <div class="message success kramkit-quote__accepted">
+            <?= $escaper->escapeHtml(__('Order #%1 was placed.', $request['order_increment_id'])) ?>
+            <?php if (!empty($request['order_id'])): ?>
+                <a href="<?= $escaper->escapeUrl($block->getOrderUrl((int)$request['order_id'])) ?>">
+                    <?= $escaper->escapeHtml(__('View Order #%1', $request['order_increment_id'])) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <section aria-labelledby="kramkit-quote-items-heading">
+        <h2 id="kramkit-quote-items-heading"><?= $escaper->escapeHtml(__('Requested items')) ?></h2>
+        <?php if ($historical): ?>
+            <p><?= $escaper->escapeHtml(__('These historical offer prices are shown for reference.')) ?></p>
+        <?php endif; ?>
+        <?php $targets = $block->getData('targets'); ?>
+        <?php if ($summary = $targets->summarize($request['items'])): ?>
+            <p class="kramkit-quote__subtotal">
+                <?= $escaper->escapeHtml($targets->describe($summary, $currency)) ?>
+            </p>
+        <?php endif; ?>
+        <div class="kramkit-quote__table" role="region" aria-labelledby="kramkit-quote-items-heading" tabindex="0">
+            <table class="data table kramkit-quote__responsive">
+                <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                    <?php if ($hasOffer): ?>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Offered unit price')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Offered line total')) ?></th>
+                    <?php endif; ?>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($request['items'] as $item): ?>
+                    <tr>
+                        <th scope="row">
+                            <?= $escaper->escapeHtml($item['name']) ?>
+                            <span class="kramkit-quote__sku">
+                                <?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?>
+                            </span>
+                            <?php if ($item['options'] !== ''): ?>
+                                <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                            <?php endif; ?>
+                            <?php if (isset($item['target_price'])): ?>
+                                <span class="kramkit-quote__sku">
+                                    <?= $escaper->escapeHtml(__('Target unit price: %1', $block->amount(
+                                        (string)$item['target_price'],
+                                        $currency
+                                    ))) ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if (($item['buyer_note'] ?? '') !== ''): ?>
+                                <span class="kramkit-quote__text"><?= $escaper->escapeHtml(
+                                    __('Item note: %1', $item['buyer_note'])
+                                ) ?></span>
+                            <?php endif; ?>
+                        </th>
+                        <td>
+                            <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                <?= $escaper->escapeHtml(__('Quantity')) ?>
+                            </span>
+                            <?= $escaper->escapeHtml($block->quantity((string)$item['qty'])) ?>
+                        </td>
+                        <?php if ($hasOffer): ?>
+                            <?php
+                            $unitPrice = $item['unit_price'] === null
+                                ? __('Pending')
+                                : $block->amount($item['unit_price'], $currency);
+                            $unitPriceLabel = $comparison === null ? $unitPrice : __('Latest: %1', $unitPrice);
+                            $previousPrice = $comparison['previous_prices'][$item['item_id']] ?? null;
+                            ?>
+                            <td class="kramkit-quote__amount">
+                                <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                    <?= $escaper->escapeHtml(__('Offered unit price')) ?>
+                                </span>
+                                <?= $escaper->escapeHtml($unitPriceLabel) ?>
+                                <?php if ($previousPrice !== null): ?>
+                                    <span class="kramkit-quote__previous-price">
+                                        <?= $escaper->escapeHtml(__('Previous: %1', $block->amount(
+                                            $previousPrice,
+                                            $currency
+                                        ))) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="kramkit-quote__amount">
+                                <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                    <?= $escaper->escapeHtml(__('Offered line total')) ?>
+                                </span>
+                                <?= $escaper->escapeHtml($item['row_total'] === null
+                                    ? __('Pending')
+                                    : $block->amount((string)$item['row_total'], $currency)) ?>
+                            </td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($hasOffer): ?>
+            <div class="kramkit-quote__subtotal">
+                <h3><?= $escaper->escapeHtml(__('Offered subtotal')) ?></h3>
+                <?php if ($comparison !== null): ?>
+                    <dl class="kramkit-quote__offer-totals">
+                        <div>
+                            <dt>
+                                <?= $escaper->escapeHtml(__(
+                                    'Latest offer (version %1)',
+                                    $comparison['latest_version']
+                                )) ?>
+                            </dt>
+                            <dd>
+                                <?= $escaper->escapeHtml($block->amount($comparison['latest_subtotal'], $currency)) ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>
+                                <?= $escaper->escapeHtml(__(
+                                    'Previous offer (version %1)',
+                                    $comparison['previous_version']
+                                )) ?>
+                            </dt>
+                            <dd>
+                                <?= $escaper->escapeHtml($block->amount($comparison['previous_subtotal'], $currency)) ?>
+                            </dd>
+                        </div>
+                    </dl>
+                    <p><strong><?= $escaper->escapeHtml($comparison['difference']) ?></strong></p>
+                <?php else: ?>
+                    <p><strong><?= $escaper->escapeHtml($block->amount($request['subtotal'], $currency)) ?></strong></p>
+                <?php endif; ?>
+                <p><?= $escaper->escapeHtml(__('Offered prices and subtotal exclude tax and shipping.')) ?></p>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <?= $block->getChildHtml('responses') /* @noEscape */ ?>
+    <?= $block->getChildHtml('history') /* @noEscape */ ?>
+</div>

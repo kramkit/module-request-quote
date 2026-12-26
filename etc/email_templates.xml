@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_requestquote_update_buyer" label="Quote Request Update for Customer"
+              file="update_buyer.html" type="html" module="KramKit_RequestQuote" area="frontend"/>
+    <template id="kramkit_requestquote_update_merchant" label="Quote Request Update for Merchant"
+              file="update_merchant.html" type="html" module="KramKit_RequestQuote" area="frontend"/>
+    <template id="kramkit_rfq_reminder_buyer" label="Quote Offer Expiry Reminder" file="reminder_buyer.html" type="html" module="KramKit_RequestQuote" area="frontend"/>
+    <template id="kramkit_rfq_reminder_sales" label="Quote Request Sales Follow-up" file="reminder_sales.html" type="html" module="KramKit_RequestQuote" area="frontend"/>
+    <template id="kramkit_rfq_guest_verify" label="Quote Request Guest Verification" file="guest_verify.html" type="html" module="KramKit_RequestQuote" area="frontend"/>
+    <template id="kramkit_rfq_guest_update" label="Quote Request Update for Guest" file="guest_update.html"
+              type="html" module="KramKit_RequestQuote" area="frontend"/>
+</config>

@@ -1,0 +1,59 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$preview = $block->getData('preview');
+?>
+<div class="kramkit-quote">
+    <section aria-labelledby="kramkit-quote-preview-heading">
+        <h2 id="kramkit-quote-preview-heading"><?= $escaper->escapeHtml(__('Items to quote')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Send these cart items to the seller for pricing.')) ?></p>
+        <p><?= $escaper->escapeHtml(__('Quote currency: %1', $preview['currency'])) ?></p>
+        <div class="kramkit-quote__table" role="region"
+             aria-labelledby="kramkit-quote-preview-heading" tabindex="0">
+            <table class="data table">
+                <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($preview['items'] as $item): ?>
+                    <tr>
+                        <th scope="row">
+                            <?= $escaper->escapeHtml($item['name']) ?>
+                            <span class="kramkit-quote__sku">
+                                <?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?>
+                            </span>
+                            <?php if ($item['options'] !== ''): ?>
+                                <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                            <?php endif; ?>
+                        </th>
+                        <td><?= $escaper->escapeHtml($block->quantity((string)$item['qty'])) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form method="post" class="kramkit-quote__response"
+          action="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/submit', ['_secure' => true])) ?>">
+        <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+        <input type="hidden" name="fingerprint" value="<?= $escaper->escapeHtmlAttr($preview['fingerprint']) ?>">
+        <input type="hidden" name="submission_token"
+               value="<?= $escaper->escapeHtmlAttr($block->getData('submission_token')) ?>">
+        <label for="kramkit-quote-message"><?= $escaper->escapeHtml(__('Message to the seller (optional)')) ?></label>
+        <textarea id="kramkit-quote-message" name="message" rows="4" maxlength="2000"
+                  aria-describedby="kramkit-quote-message-hint"></textarea>
+        <p id="kramkit-quote-message-hint"><?= $escaper->escapeHtml(__('Up to 2,000 characters.')) ?></p>
+        <div class="kramkit-quote__links">
+            <button type="submit" class="action primary btn btn-primary">
+                <?= $escaper->escapeHtml(__('Submit Quote Request')) ?>
+            </button>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart', ['_secure' => true])) ?>">
+                <?= $escaper->escapeHtml(__('Back to Cart')) ?>
+            </a>
+        </div>
+    </form>
+</div>

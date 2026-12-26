@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_RequestQuote::css/buyer.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\RequestQuote\Block\Guest\Portal" name="kramkit.requestquote.guest"
+                   template="KramKit_RequestQuote::guest/view.phtml" cacheable="false">
+                <block class="KramKit\RequestQuote\Block\Buyer\QuotePage" name="kramkit.requestquote.guest.counter.lines"
+                       as="counter_lines" template="KramKit_RequestQuote::buyer/counter-lines.phtml"/>
+                <block class="KramKit\RequestQuote\Block\Buyer\QuotePage" name="kramkit.requestquote.guest.counter.history"
+                       as="counter_history" template="KramKit_RequestQuote::buyer/counter-history.phtml"/>
+                <block class="KramKit\RequestQuote\Block\Guest\Portal" name="kramkit.requestquote.guest.view.items"
+                       as="items" template="KramKit_RequestQuote::guest/items.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

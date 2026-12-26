@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="product.info.extrahint">
+            <block class="KramKit\RequestQuote\Block\Buyer\ProductAction" name="kramkit.requestquote.product.add"
+                   template="KramKit_RequestQuote::buyer/product-add.phtml" before="product.info.social"
+                   ifconfig="kramkit_requestquote/general/enabled"/>
+        </referenceContainer>
+    </body>
+</page>

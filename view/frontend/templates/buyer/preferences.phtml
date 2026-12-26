@@ -1,0 +1,28 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\RequestQuote\ViewModel\Communication $communication */
+$communication = $block->getData('communication');
+$guest = (bool)$block->getData('guest_portal');
+$enabled = $communication->reminders($guest);
+?>
+<?php if (!$guest && $communication->guestEnabled()): ?>
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/guest/index', ['_secure' => true])) ?>">
+        <?= $escaper->escapeHtml(__('Claim Guest Quote Requests')) ?>
+    </a></p>
+<?php endif; ?>
+<?php if ($enabled !== null): ?>
+    <form method="post" class="kramkit-quote" action="<?= $escaper->escapeUrl($block->getUrl(
+        $guest ? 'requestquote/reminder/guest' : 'requestquote/reminder/preference',
+        ['_secure' => true]
+    )) ?>">
+        <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+        <input type="hidden" name="enabled" value="<?= (int)!$enabled ?>">
+        <p><?= $escaper->escapeHtml($enabled
+            ? __('You receive email reminders before offers expire.')
+            : __('Offer expiry reminders are off.')) ?></p>
+        <button type="submit" class="action secondary btn btn-secondary">
+            <?= $escaper->escapeHtml($enabled ? __('Turn Off Reminders') : __('Turn On Reminders')) ?>
+        </button>
+    </form>
+<?php endif; ?>

@@ -1,0 +1,100 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\RequestQuote\Block\Adminhtml\Request\Detail $detail */
+$detail = $block->getParentBlock();
+$request = $detail->getData('quote_request');
+?>
+<section class="admin__page-section kramkit-margin-history" aria-labelledby="quote-approval-title">
+    <div class="admin__page-section-title">
+        <h2 class="title" id="quote-approval-title"><?= $escaper->escapeHtml(__('Private Margin Reviews')) ?></h2>
+    </div>
+    <p><?= $escaper->escapeHtml(__('Up to 20 recent submissions. Decisions apply only to the terms shown here.')) ?></p>
+    <?php foreach ($detail->getData('approvals') as $reviewIndex => $review): ?>
+        <?php
+        $terms = $review['proposal'];
+        $margin = $review['snapshot'];
+        $status = match ($review['decision']) {
+            'approved' => __('Approved and published'),
+            'rejected' => __('Rejected'),
+            'pending' => __('Pending review'),
+            default => __('Superseded'),
+        };
+        ?>
+        <details<?= $review['decision'] === 'pending' ? ' open' : '' ?>>
+            <summary>
+                <strong><?= $escaper->escapeHtml(__('%1 · Version %2 · Draft %3 · %4 %5', $status,
+                    $review['request_version'], $review['draft_revision'], $margin['currency'], $terms['subtotal'])) ?></strong>
+            </summary>
+            <p><?= $escaper->escapeHtml(__('Submitted by administrator #%1 on %2 UTC. Valid for %3 days from publication.',
+                $review['submitted_by'], $review['submitted_at'], $terms['days'])) ?></p>
+            <p><?= $escaper->escapeHtml(__('Minimum margin %1. Proposed margin %2.',
+                $detail->displayMarginPercent($margin['floor']),
+                $detail->displayMarginPercent($margin['total']['percent']))) ?></p>
+            <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted prices')) ?>">
+            <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted prices')) ?>">
+                <thead><tr>
+                    <?php foreach ([__('Product'), __('Qty'), __('Unit cost'), __('Unit price'), __('Line amount'),
+                        __('Margin')] as $heading): ?>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                    <?php foreach ($request['items'] as $item): ?>
+                        <?php $line = $margin['items'][$item['item_id']]; ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($item['name']) ?> (<?= $escaper->escapeHtml($item['sku']) ?>)
+                                <?php if ($item['options'] !== ''): ?>
+                                    <br><?= $escaper->escapeHtml($item['options']) ?>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= $escaper->escapeHtml($item['qty']) ?></td>
+                            <td><?= $escaper->escapeHtml($detail->displayMarginAmount($line['unit_cost'])) ?></td>
+                            <td><?= $escaper->escapeHtml($terms['prices'][$item['item_id']]) ?></td>
+                            <td><?= $escaper->escapeHtml($line['revenue']) ?></td>
+                            <td>
+                                <?= $escaper->escapeHtml($detail->displayMarginPercent($line['percent'])) ?>
+                                <?php if ($line['below_floor']): ?>
+                                    <strong><?= $escaper->escapeHtml(__('Below minimum')) ?></strong>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            <h4><?= $escaper->escapeHtml(__('Message to Customer')) ?></h4>
+            <p><?= /* @noEscape */ nl2br($escaper->escapeHtml($terms['message'] === '' ? __('—') : $terms['message'])) ?></p>
+            <h4><?= $escaper->escapeHtml(__('Private Reason')) ?></h4>
+            <p><?= /* @noEscape */ nl2br($escaper->escapeHtml($review['reason'])) ?></p>
+            <?php if ($review['decided_by']): ?>
+                <p><?= $escaper->escapeHtml(__('Reviewed by administrator #%1 on %2 UTC.',
+                    $review['decided_by'], $review['decided_at'])) ?></p>
+                <p><?= /* @noEscape */ nl2br($escaper->escapeHtml($review['decision_note'])) ?></p>
+            <?php elseif ($review['can_decide']): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($detail->getReviewUrl()) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($detail->getFormKey()) ?>">
+                    <input type="hidden" name="request_id" value="<?= (int)$request['request_id'] ?>">
+                    <input type="hidden" name="version" value="<?= (int)$review['request_version'] ?>">
+                    <input type="hidden" name="draft_revision" value="<?= (int)$review['draft_revision'] ?>">
+                    <label for="quote-approval-note-<?= (int)$reviewIndex ?>">
+                        <?= $escaper->escapeHtml(__('Private decision note (required to reject)')) ?>
+                    </label>
+                    <textarea id="quote-approval-note-<?= (int)$reviewIndex ?>" name="decision_note" class="admin__control-textarea"
+                              maxlength="2000" rows="2"></textarea>
+                    <p><?= $escaper->escapeHtml(__('Approval sends these terms to the buyer immediately.')) ?></p>
+                    <button type="submit" disabled hidden aria-hidden="true" tabindex="-1"></button>
+                    <button type="submit" name="review_action" value="approve" class="action-primary">
+                        <?= $escaper->escapeHtml(__('Approve and Publish Offer')) ?>
+                    </button>
+                    <button type="submit" name="review_action" value="reject" class="action-secondary">
+                        <?= $escaper->escapeHtml(__('Reject Exception')) ?>
+                    </button>
+                </form>
+            <?php elseif ($review['decision'] === 'pending'): ?>
+                <p><?= $escaper->escapeHtml(__('A different authorized administrator must decide this request.')) ?></p>
+            <?php endif; ?>
+        </details>
+    <?php endforeach; ?>
+</section>

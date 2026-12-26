@@ -1,0 +1,137 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage|\KramKit\RequestQuote\Block\Guest\Portal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->getData('comparison');
+$id = (int)$block->getData('request_id');
+$guest = $block instanceof \KramKit\RequestQuote\Block\Guest\Portal;
+$path = $guest ? 'requestquote/guest/' : 'requestquote/request/';
+$url = $block->getUrl($path . 'compare', ['_secure' => true, '_nosid' => true]);
+$back = $block->getUrl($path . 'view', ['id' => $id, '_secure' => true, '_nosid' => true]);
+$changedOnly = $block->getRequest()->getParam('changed') === '1';
+?>
+<article class="kramkit-compare" aria-labelledby="compare-heading">
+    <p><a href="<?= $escaper->escapeUrl($back) ?>">
+        <?= $escaper->escapeHtml(__('Back to Quote Request and Current Offer')) ?>
+    </a></p>
+    <header>
+        <p class="kramkit-compare__eyebrow"><?= $escaper->escapeHtml(__('Request #%1', $id)) ?></p>
+        <h1 id="compare-heading"><?= $escaper->escapeHtml(__('Compare seller offers')) ?></h1>
+        <p><?= $escaper->escapeHtml(__('Compare prices and terms across two versions. Totals exclude tax and shipping.')) ?></p>
+    </header>
+    <?php if (count($data['versions']) < 2): ?>
+        <p><?= $escaper->escapeHtml(__('At least two seller offers are needed for comparison.')) ?></p>
+    <?php else: ?>
+        <form method="get" action="<?= $escaper->escapeUrl($url) ?>" class="kramkit-compare__picker">
+            <input type="hidden" name="id" value="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <?php foreach (['first' => __('First offer'), 'second' => __('Second offer')] as $key => $label): ?>
+                <?php $index = $key === 'first' ? 0 : 1; ?>
+                <div>
+                    <label for="compare-<?= $escaper->escapeHtmlAttr($key) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </label>
+                    <select id="compare-<?= $escaper->escapeHtmlAttr($key) ?>"
+                            name="<?= $escaper->escapeHtmlAttr($key) ?>">
+                        <?php foreach ($data['versions'] as $version): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($version) ?>"
+                                <?= ($data['selected'][$index] ?? null) === $version ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Version %1', $version)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endforeach; ?>
+            <label class="kramkit-compare__check">
+                <input type="checkbox" name="changed" value="1" <?= $changedOnly ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml(__('Changed prices only')) ?>
+            </label>
+            <button class="action primary" type="submit"><?= $escaper->escapeHtml(__('Compare offers')) ?></button>
+        </form>
+        <?php if ($data['error']): ?>
+            <p role="alert"><?= $escaper->escapeHtml(__('Choose two different seller offers.')) ?></p>
+        <?php elseif ($data['offers']): ?>
+            <?php [$earlier, $later] = $data['offers']; $currency = $earlier['currency']; ?>
+            <section class="kramkit-compare__overview" aria-labelledby="compare-summary">
+                <h2 id="compare-summary"><?= $escaper->escapeHtml(__('Offer summary')) ?></h2>
+                <div class="kramkit-compare__cards">
+                    <?php foreach ($data['offers'] as $offer): ?>
+                        <?php [$status, $detail] = \KramKit\RequestQuote\Model\PrintableOffer::statusPresentation($offer); ?>
+                        <section class="kramkit-compare__card"
+                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Version %1', $offer['version'])) ?>">
+                            <h3><?= $escaper->escapeHtml(__('Version %1', $offer['version'])) ?></h3>
+                            <p class="kramkit-compare__total">
+                                <?= $escaper->escapeHtml($block->amount($offer['subtotal'], $currency)) ?>
+                            </p>
+                            <dl>
+                                <dt><?= $escaper->escapeHtml(__('Status')) ?></dt>
+                                <dd>
+                                    <?= $escaper->escapeHtml($status) ?>
+                                    <?php if ($detail): ?> — <?= $escaper->escapeHtml($detail) ?><?php endif; ?>
+                                </dd>
+                                <dt><?= $escaper->escapeHtml(__('Issued')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($block->utcDate($offer['created_at'])) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Expiration')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($offer['expires_at'] === null
+                                    ? __('No expiration recorded') : $block->utcDate($offer['expires_at'])) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Seller message')) ?></dt>
+                                <dd class="kramkit-compare__message"><?= $escaper->escapeHtml(
+                                    $offer['message'] !== '' ? $offer['message'] : __('No message')
+                                ) ?></dd>
+                            </dl>
+                        </section>
+                    <?php endforeach; ?>
+                </div>
+                <p class="kramkit-compare__delta">
+                    <strong><?= $escaper->escapeHtml(__(
+                        'Change from version %1 to %2:', $earlier['version'], $later['version']
+                    )) ?></strong>
+                    <?= $escaper->escapeHtml($block->amount($data['signed_delta'], $currency)) ?>
+                    (<?= $data['signed_percent'] === null
+                        ? $escaper->escapeHtml(__('not available'))
+                        : $escaper->escapeHtml($data['signed_percent'] . '%') ?>)
+                </p>
+            </section>
+            <section aria-labelledby="compare-lines">
+                <h2 id="compare-lines"><?= $escaper->escapeHtml(__('Item prices')) ?></h2>
+                <?php $shown = 0; ?>
+                <?php foreach ($data['lines'] as $comparisonLine): ?>
+                    <?php if ($changedOnly && !$comparisonLine['changed']) { continue; } ?>
+                    <?php $shown++; $item = $comparisonLine['earlier']; ?>
+                    <section class="kramkit-compare__line" aria-label="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
+                        <div>
+                            <h3><?= $escaper->escapeHtml($item['name']) ?></h3>
+                            <p><?= $escaper->escapeHtml(__(
+                                'SKU: %1 · Quantity: %2', $item['sku'], $block->quantity((string)$item['qty'])
+                            )) ?></p>
+                            <?php if ($item['options'] !== ''): ?>
+                                <p class="kramkit-compare__message"><?= $escaper->escapeHtml($item['options']) ?></p>
+                            <?php endif; ?>
+                            <p class="kramkit-compare__badge"><?= $escaper->escapeHtml(
+                                $comparisonLine['changed'] ? __('Price changed') : __('Price unchanged')
+                            ) ?></p>
+                            <?php if ($comparisonLine['changed']): ?>
+                                <p><?= $escaper->escapeHtml(__(
+                                    'Line total change: %1',
+                                    $block->amount($comparisonLine['signed_delta'], $currency)
+                                )) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <?php foreach ([$comparisonLine['earlier'], $comparisonLine['later']] as $i => $line): ?>
+                            <dl>
+                                <dt><?= $escaper->escapeHtml(__('Version %1', $data['offers'][$i]['version'])) ?></dt>
+                                <dd><?= $escaper->escapeHtml(__(
+                                    'Unit price: %1', $block->amount($line['unit_price'], $currency)
+                                )) ?></dd>
+                                <dd><?= $escaper->escapeHtml(__(
+                                    'Line total: %1', $block->amount($line['row_total'], $currency)
+                                )) ?></dd>
+                            </dl>
+                        <?php endforeach; ?>
+                    </section>
+                <?php endforeach; ?>
+                <?php if ($shown === 0): ?>
+                    <p><?= $escaper->escapeHtml(__('No item prices changed between these offers.')) ?></p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
+</article>

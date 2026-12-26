@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="kramkit.requestquote.product.add" remove="true"/>
+        <referenceBlock name="product.info.addtocart">
+            <block class="KramKit\RequestQuote\Block\Buyer\ProductAction" name="kramkit.requestquote.hyva.product.add"
+                   template="KramKit_RequestQuote::hyva/product-add.phtml" ifconfig="kramkit_requestquote/general/enabled"/>
+        </referenceBlock>
+    </body>
+</page>

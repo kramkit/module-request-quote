@@ -1,0 +1,9 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<p><a class="action secondary btn btn-secondary" href="<?= $escaper->escapeUrl(
+    $block->getUrl('requestquote/guest/index', ['_secure' => true])
+) ?>">
+    <?= $escaper->escapeHtml(__('Guest Quote Requests')) ?>
+</a></p>

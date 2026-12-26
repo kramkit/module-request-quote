@@ -1,0 +1,231 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Adminhtml\Request\Listing $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$filters = $block->getData('filters') ?? [];
+$stores = $block->getData('stores') ?? [];
+$results = $block->getData('results');
+$queue = $filters['queue'] ?? '';
+$status = $filters['status'] ?? '';
+$assignment = $filters['assignment'] ?? '';
+$requestId = $filters['request_id'] ?? 0;
+?>
+<nav class="kramkit-inbox-queues" aria-label="<?= $escaper->escapeHtmlAttr(__('Quote request queues')) ?>">
+    <?php if ($block->getData('can_initiate')): ?>
+        <a class="action-primary" href="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/request/create')) ?>">
+            <?= $escaper->escapeHtml(__('Create Offer')) ?>
+        </a>
+    <?php endif; ?>
+    <?php foreach ($block->getQueueOptions() as $value => $label): ?>
+        <a class="<?= $queue === $value ? 'action-primary' : 'action-secondary' ?>"
+           <?= $queue === $value ? 'aria-current="page"' : '' ?>
+           href="<?= $escaper->escapeUrl($block->getQueueUrl($value)) ?>">
+            <?= $escaper->escapeHtml($label) ?>
+        </a>
+    <?php endforeach; ?>
+</nav>
+<form action="<?= $escaper->escapeUrl($block->getInboxUrl()) ?>" method="get"
+      class="kramkit-inbox-filters"
+      aria-label="<?= $escaper->escapeHtmlAttr(__('Filter quote requests')) ?>">
+    <input type="hidden" name="queue" value="<?= $escaper->escapeHtmlAttr($queue) ?>">
+    <div>
+        <label for="quote-request-store"><?= $escaper->escapeHtml(__('Store View')) ?></label>
+        <select id="quote-request-store" name="store_id" class="admin__control-select">
+            <option value=""><?= $escaper->escapeHtml(__('All Store Views')) ?></option>
+            <?php foreach ($stores as $id => $label): ?>
+                <option value="<?= $escaper->escapeHtmlAttr((string)$id) ?>"
+                    <?= ($filters['store_id'] ?? 0) === $id ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div>
+        <label for="quote-request-status"><?= $escaper->escapeHtml(__('Status')) ?></label>
+        <select id="quote-request-status" name="status" class="admin__control-select">
+            <option value=""><?= $escaper->escapeHtml(__('All Statuses')) ?></option>
+            <?php foreach ($block->getStatuses() as $option): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($option) ?>"<?= $status === $option ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($block->getStatusLabel($option)) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div>
+        <label for="quote-request-assignment"><?= $escaper->escapeHtml(__('Assignment')) ?></label>
+        <select id="quote-request-assignment" name="assignment" class="admin__control-select">
+            <?php foreach ($block->getAssignmentOptions() as $value => $label): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= $assignment === $value ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div>
+        <label for="quote-request-id"><?= $escaper->escapeHtml(__('Exact Request ID')) ?></label>
+        <input type="number" min="1" max="4294967295" step="1" name="request_id" id="quote-request-id"
+               class="admin__control-text"
+               value="<?= $escaper->escapeHtmlAttr($requestId > 0 ? (string) $requestId : '') ?>">
+    </div>
+    <div>
+        <label for="quote-request-sort"><?= $escaper->escapeHtml(__('Sort By')) ?></label>
+        <select id="quote-request-sort" name="sort" class="admin__control-select">
+            <?php foreach ($block->getSortOptions() as $value => $label): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                    <?= ($filters['sort'] ?? '') === $value ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="kramkit-inbox-actions">
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Apply Filters')) ?></button>
+        <?php if (array_filter(array_diff_key($filters, ['queue' => true]))): ?>
+            <a href="<?= $escaper->escapeUrl($block->getClearFiltersUrl($queue)) ?>">
+                <?= $escaper->escapeHtml(__('Clear Filters')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+</form>
+
+<?php if ($results !== null): ?>
+    <div class="admin__data-grid-wrap kramkit-inbox-grid" tabindex="0" role="region"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Quote request results')) ?>">
+        <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Quote requests')) ?>">
+            <thead>
+                <tr>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Request / Store')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Buyer / Owner')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status / Next Step')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Activity (UTC)')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Deadline (UTC)')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Order / Payment')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($results['rows'] as $row): ?>
+                    <tr>
+                        <td>
+                            <a href="<?= $escaper->escapeUrl($block->getViewUrl((int)$row['request_id'])) ?>">
+                                <?= $escaper->escapeHtml(__('#%1', $row['request_id'])) ?>
+                            </a>
+                            <small><?= $escaper->escapeHtml($stores[$row['store_id']] ?? __('#%1', $row['store_id'])) ?></small>
+                        </td>
+                        <td>
+                            <?= $escaper->escapeHtml($row['customer_email']) ?>
+                            <small><?= $escaper->escapeHtml(isset($row['owner_id'])
+                                ? __('Owner: %1', $row['owner_username'] ?? __('Administrator #%1', $row['owner_id']))
+                                : __('Unassigned')) ?></small>
+                        </td>
+                        <td>
+                            <strong><?= $escaper->escapeHtml($block->getStatusLabel($row['status'])) ?></strong>
+                            <small><?= $escaper->escapeHtml($queue === 'approvals'
+                                ? __('Review the margin exception') : $block->getInboxNextStep($row)) ?></small>
+                        </td>
+                        <td>
+                            <span class="kramkit-inbox-time"><?= $escaper->escapeHtml($row['updated_at']) ?></span>
+                            <small><?= $escaper->escapeHtml(__('Submitted')) ?></small>
+                            <small class="kramkit-inbox-time"><?= $escaper->escapeHtml($row['created_at']) ?></small>
+                        </td>
+                        <td>
+                            <?php if ($row['reply_due_at']): ?>
+                                <?php $overdue = $row['reply_due_at'] <= gmdate('Y-m-d H:i:s'); ?>
+                                <strong class="<?= $overdue ? 'kramkit-inbox-alert' : '' ?>">
+                                    <?= $escaper->escapeHtml($overdue ? __('Reply overdue') : __('Reply due')) ?>
+                                </strong>
+                                <small class="kramkit-inbox-time"><?= $escaper->escapeHtml($row['reply_due_at']) ?></small>
+                            <?php elseif ($row['card_next_at']): ?>
+                                <?= $escaper->escapeHtml(__('Next payment check')) ?>
+                                <small class="kramkit-inbox-time"><?= $escaper->escapeHtml($row['card_next_at']) ?></small>
+                            <?php elseif ($row['expires_at'] && !$row['order_id']): ?>
+                                <?= $escaper->escapeHtml(__('Offer expiry')) ?>
+                                <small class="kramkit-inbox-time"><?= $escaper->escapeHtml($row['expires_at']) ?></small>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml(__('—')) ?>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if (!empty($row['order_increment_id'])): ?>
+                                <?php $orderUrl = $block->getOrderUrl((int)$row['order_id']); ?>
+                                <?php if ($orderUrl !== null): ?>
+                                    <a href="<?= $escaper->escapeUrl($orderUrl) ?>">
+                                        <?= $escaper->escapeHtml(__('#%1', $row['order_increment_id'])) ?>
+                                    </a>
+                                <?php else: ?>
+                                    <?= $escaper->escapeHtml(__('#%1', $row['order_increment_id'])) ?>
+                                <?php endif; ?>
+                                <small><?= $escaper->escapeHtml(__('Accepted version %1', $row['order_version'])) ?></small>
+                                <?php if ($row['card_status'] !== null): ?>
+                                    <small class="<?= $row['card_status'] === 'review' ? 'kramkit-inbox-alert' : '' ?>">
+                                        <?= $escaper->escapeHtml(__('Stripe: %1', $block->getPaymentStatus($row['card_status']))) ?>
+                                    </small>
+                                    <small class="kramkit-inbox-time">
+                                        <?= $escaper->escapeHtml(__('Updated %1 UTC', $row['card_updated_at'])) ?>
+                                    </small>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml(__('—')) ?>
+                            <?php endif; ?>
+                        </td>
+                        <td class="kramkit-inbox-amount">
+                            <?= $escaper->escapeHtml($block->displayAmount($row['subtotal'])) ?>
+                            <small><?= $escaper->escapeHtml($row['currency']) ?></small>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$results['rows']): ?>
+                    <tr class="data-grid-tr-no-data">
+                        <td colspan="7">
+                            <?= $escaper->escapeHtml(__('No quote requests match the current filters.')) ?>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+    <p class="kramkit-inbox-note">
+        <?= $escaper->escapeHtml(__('Activity shows the last request update. Subtotals exclude tax and shipping.')) ?>
+    </p>
+    <?php
+    $firstUrl = $previousUrl = $nextUrl = $pageLabel = null;
+    if (isset($results['total'])) {
+        $page = $results['page_number'];
+        $lastPage = (int)ceil($results['total'] / $results['page_size']);
+        if ($lastPage > 0) {
+            $pageLabel = __('Page %1 of %2 (%3 requests)', $page, $lastPage, $results['total']);
+            $previousUrl = $page > 1 ? $block->getPageUrl($page - 1) : null;
+            $nextUrl = $page < $lastPage ? $block->getPageUrl($page + 1) : null;
+        }
+    } else {
+        if ($results['previous_cursor'] !== null) {
+            $firstUrl = $block->getCursorUrl();
+            $previousUrl = $block->getCursorUrl($results['previous_cursor']);
+        }
+        if ($results['next_cursor'] !== null) {
+            $nextUrl = $block->getCursorUrl($results['next_cursor']);
+        }
+    }
+    ?>
+    <?php if ($previousUrl !== null || $nextUrl !== null || $pageLabel !== null): ?>
+        <nav class="kramkit-inbox-pages" aria-label="<?= $escaper->escapeHtmlAttr(__('Quote request pages')) ?>">
+            <?php if ($firstUrl !== null): ?>
+                <a href="<?= $escaper->escapeUrl($firstUrl) ?>">
+                    <?= $escaper->escapeHtml(__('First Page')) ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($previousUrl !== null): ?>
+                <a class="action-secondary" rel="prev" href="<?= $escaper->escapeUrl($previousUrl) ?>">
+                    <?= $escaper->escapeHtml(__('Previous Page')) ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($pageLabel !== null): ?>
+                <span><?= $escaper->escapeHtml($pageLabel) ?></span>
+            <?php endif; ?>
+            <?php if ($nextUrl !== null): ?>
+                <a class="action-secondary" rel="next" href="<?= $escaper->escapeUrl($nextUrl) ?>">
+                    <?= $escaper->escapeHtml(__('Next Page')) ?>
+                </a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
+<?php endif; ?>

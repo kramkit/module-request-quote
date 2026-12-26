@@ -1,0 +1,182 @@
+.kramkit-print-offer {
+    max-width: 88rem;
+    margin: 2rem auto 4rem;
+    color: #202d39;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-print-offer h1,
+.kramkit-print-offer h2 {
+    margin: 0 0 .7rem;
+    font-weight: 600;
+}
+
+.kramkit-print-offer h2 {
+    font-size: 1.8rem;
+}
+
+.kramkit-print-offer__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .6rem 1.5rem;
+    margin-block-end: 1.5rem;
+}
+
+.kramkit-print-offer__toolbar p {
+    margin: 0;
+}
+
+.kramkit-print-offer__header {
+    padding: 2rem clamp(1.2rem, 4vw, 3rem);
+    border-block-start: 3px solid #315265;
+    background: #f2f6f7;
+    margin-block-end: 2.5rem;
+}
+
+.kramkit-print-offer__store {
+    font-weight: 600;
+    margin-block-end: .5rem;
+}
+
+.kramkit-print-offer__reference {
+    margin-block-end: 1.5rem;
+}
+
+.kramkit-print-offer__facts {
+    display: flex;
+    gap: .8rem 2.8rem;
+    flex-wrap: wrap;
+    margin-block: 0 1.5rem;
+}
+
+.kramkit-print-offer__facts dt {
+    margin-block-end: .2rem;
+}
+
+.kramkit-print-offer__facts dd,
+.kramkit-print-offer__total dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.kramkit-print-offer__status {
+    border-block-start: 1px solid #bbc8ce;
+    margin: 0;
+    padding-block-start: .9rem;
+}
+
+.kramkit-print-offer__status span {
+    margin-inline-start: .6rem;
+}
+
+.kramkit-print-offer__table {
+    overflow-x: auto;
+}
+
+.kramkit-print-offer__table table {
+    min-width: 39rem;
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.kramkit-print-offer__table th,
+.kramkit-print-offer__table td {
+    padding: .85rem .7rem;
+    border-block-end: 1px solid #bcc8ce;
+    vertical-align: top;
+}
+
+.kramkit-print-offer__table thead {
+    background: #f2f6f7;
+}
+
+.kramkit-print-offer__table .kramkit-print-offer__number {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.kramkit-print-offer__sku,
+.kramkit-print-offer__options {
+    display: block;
+    font-weight: 400;
+}
+
+.kramkit-print-offer__options,
+.kramkit-print-offer__message p {
+    white-space: pre-wrap;
+}
+
+.kramkit-print-offer__total {
+    text-align: end;
+    padding: 1.2rem .7rem 0;
+}
+
+.kramkit-print-offer__total dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .3rem 1.5rem;
+    margin-block: 0 .5rem;
+    font-weight: 700;
+}
+
+.kramkit-print-offer__message {
+    margin-block-start: 2.2rem;
+}
+
+@media print {
+    @page {
+        margin: 14mm;
+    }
+
+    .kramkit-print-offer-page .message.global,
+    .kramkit-print-offer-page .global-notice,
+    .kramkit-print-offer__toolbar {
+        display: none !important;
+    }
+
+    .kramkit-print-offer-page .page-main,
+    .kramkit-print-offer {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .kramkit-print-offer {
+        color: #111;
+        font-size: 10pt;
+    }
+
+    .kramkit-print-offer__header,
+    .kramkit-print-offer__table thead {
+        background: transparent;
+    }
+
+    .kramkit-print-offer__header {
+        padding: 1.2rem 0 0;
+    }
+
+    .kramkit-print-offer h2 {
+        break-after: avoid-page;
+    }
+
+    .kramkit-print-offer__header,
+    .kramkit-print-offer__table tr,
+    .kramkit-print-offer__total {
+        break-inside: avoid-page;
+    }
+
+    .kramkit-print-offer__table {
+        overflow: visible;
+    }
+
+    .kramkit-print-offer__table table {
+        min-width: 0;
+    }
+
+    .kramkit-print-offer__table thead {
+        display: table-header-group;
+    }
+}

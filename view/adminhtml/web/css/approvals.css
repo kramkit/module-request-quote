@@ -1,0 +1,46 @@
+.kramkit-margin-history details {
+    border-bottom: 1px solid #d6d6d6;
+    padding: 1.2rem 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-margin-history summary {
+    cursor: pointer;
+    display: list-item;
+}
+
+.kramkit-margin-history summary:focus-visible {
+    outline: 2px solid #006bb4;
+    outline-offset: .3rem;
+}
+
+.kramkit-margin-history details[open] summary,
+.kramkit-margin-history table {
+    margin-bottom: 1.5rem;
+}
+
+.kramkit-margin-history form {
+    border-inline-start: .3rem solid #006bb4;
+    background: #f5f9fc;
+    padding: 1.5rem;
+    margin: 1rem 0;
+}
+
+.kramkit-margin-history form label {
+    display: block;
+    margin-bottom: .6rem;
+    text-align: start;
+    font-weight: 600;
+}
+
+.kramkit-margin-history form textarea {
+    display: block;
+    width: 100%;
+    max-width: 70rem;
+    min-height: 7rem;
+    margin-bottom: 1.2rem;
+}
+
+.kramkit-margin-history form button {
+    margin: .5rem 1rem 0 0;
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/kramkit/quote-requests/mine" method="GET">
+        <service class="KramKit\RequestQuote\Api\BuyerRequestsInterface" method="getList"/>
+        <resources><resource ref="self"/></resources>
+    </route>
+    <route url="/V1/kramkit/quote-requests/mine/:requestId" method="GET">
+        <service class="KramKit\RequestQuote\Api\BuyerRequestsInterface" method="get"/>
+        <resources><resource ref="self"/></resources>
+    </route>
+    <route url="/V1/kramkit/quote-requests/cart-preview" method="GET">
+        <service class="KramKit\RequestQuote\Api\BuyerRequestsInterface" method="previewCart"/>
+        <resources><resource ref="self"/></resources>
+    </route>
+    <route url="/V1/kramkit/quote-requests/mine" method="POST">
+        <service class="KramKit\RequestQuote\Api\BuyerRequestsInterface" method="submit"/>
+        <resources><resource ref="self"/></resources>
+    </route>
+    <route url="/V1/kramkit/quote-requests/mine/:requestId/respond" method="POST">
+        <service class="KramKit\RequestQuote\Api\BuyerRequestsInterface" method="respond"/>
+        <resources><resource ref="self"/></resources>
+    </route>
+    <route url="/V1/kramkit/quote-events" method="GET">
+        <service class="KramKit\RequestQuote\Api\EventFeedInterface" method="getEvents"/>
+        <resources><resource ref="KramKit_RequestQuote::export_events"/></resources>
+    </route>
+</routes>

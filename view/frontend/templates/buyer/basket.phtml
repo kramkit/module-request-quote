@@ -1,0 +1,240 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$basket = $block->getData('basket');
+$input = $block->getData('basket_input') ?? [];
+$templates = $block->getData('list_templates');
+$editUrl = $block->getUrl('requestquote/request/edit', ['_secure' => true]);
+?>
+<div class="kramkit-quote kramkit-quote-list">
+    <div class="kramkit-quote__links">
+        <a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/index', ['_secure' => true])) ?>">
+            <?= $escaper->escapeHtml(__('View My Quote Requests')) ?>
+        </a>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart', ['_secure' => true])) ?>">
+            <?= $escaper->escapeHtml(__('View Shopping Cart')) ?>
+        </a>
+    </div>
+
+    <?php if (!empty($input['error'])): ?>
+        <div class="message error" role="alert">
+            <?= $escaper->escapeHtml($input['error']) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($basket !== null): ?>
+        <section aria-labelledby="quote-list-items">
+            <?php if (!$basket['items']): ?>
+                <div class="kramkit-quote-list__panel">
+                    <h2 id="quote-list-items"><?= $escaper->escapeHtml(__('Your quote list is empty')) ?></h2>
+                    <p><?= $escaper->escapeHtml(__('Add products, paste SKUs, or copy items from your shopping cart.')) ?></p>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('')) ?>">
+                        <?= $escaper->escapeHtml(__('Continue Shopping')) ?>
+                    </a>
+                </div>
+            <?php else: ?>
+                <h2 id="quote-list-items"><?= $escaper->escapeHtml(__('Items to quote')) ?></h2>
+                <?php $targets = $block->getData('targets'); ?>
+                <?php if ($summary = $targets?->summarize($basket['items'])): ?>
+                    <p class="kramkit-quote__subtotal">
+                        <strong><?= $escaper->escapeHtml(__('Saved list')) ?></strong>
+                        <?= $escaper->escapeHtml($targets->describe($summary, $basket['currency'])) ?>
+                    </p>
+                <?php endif; ?>
+                <p id="quote-list-amounts">
+                    <?= $escaper->escapeHtml(__(
+                        'Enter quantities and optional target unit prices in %1. Use a period for decimals.',
+                        $basket['currency']
+                    )) ?>
+                </p>
+                <form class="kramkit-quote-list__edit" action="<?= $escaper->escapeUrl($editUrl) ?>" method="post">
+                    <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                    <input type="hidden" name="quote_action" value="update">
+                    <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($basket['revision']) ?>">
+                    <input type="hidden" name="fingerprint"
+                           value="<?= $escaper->escapeHtmlAttr($basket['fingerprint']) ?>">
+                    <input type="hidden" name="submission_token"
+                           value="<?= $escaper->escapeHtmlAttr($block->getData('submission_token')) ?>">
+
+                    <?php foreach ($basket['items'] as $index => $item): ?>
+                        <?php
+                        $key = $escaper->escapeHtmlAttr($item['key']);
+                        $prefix = 'quote-item-' . (int)$index;
+                        $lineInput = $input['lines'][$item['key']] ?? [];
+                        ?>
+                        <fieldset class="kramkit-quote-list__line">
+                            <legend><?= $escaper->escapeHtml($item['name']) ?></legend>
+                            <div class="kramkit-quote-list__meta">
+                                <span class="kramkit-quote__sku">
+                                    <?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?>
+                                </span>
+                                <?php if ($item['options'] !== ''): ?>
+                                    <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="kramkit-quote-list__fields">
+                                <div class="field">
+                                    <label class="label" for="<?= $prefix /* @noEscape */ ?>-qty">
+                                        <?= $escaper->escapeHtml(__('Quantity')) ?>
+                                    </label>
+                                    <input type="text" inputmode="decimal" maxlength="32" class="input-text"
+                                           id="<?= $prefix /* @noEscape */ ?>-qty" name="lines[<?= $key /* @noEscape */ ?>][qty]"
+                                           aria-describedby="quote-list-amounts"
+                                           value="<?= $escaper->escapeHtmlAttr(
+                                               $lineInput['qty'] ?? $block->quantity((string)$item['qty'])
+                                           ) ?>">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="<?= $prefix /* @noEscape */ ?>-target">
+                                        <?= $escaper->escapeHtml(__('Target unit price')) ?>
+                                    </label>
+                                    <input type="text" inputmode="decimal" maxlength="32" class="input-text"
+                                           id="<?= $prefix /* @noEscape */ ?>-target"
+                                           name="lines[<?= $key /* @noEscape */ ?>][target_price]"
+                                           aria-describedby="quote-list-amounts"
+                                           value="<?= $escaper->escapeHtmlAttr(
+                                               $lineInput['target_price'] ?? $item['target_price'] ?? ''
+                                           ) ?>">
+                                </div>
+                                <div class="field kramkit-quote-list__note">
+                                    <label class="label" for="<?= $prefix /* @noEscape */ ?>-note">
+                                        <?= $escaper->escapeHtml(__('Item note (optional)')) ?>
+                                    </label>
+                                    <textarea rows="2" maxlength="500" id="<?= $prefix /* @noEscape */ ?>-note"
+                                              name="lines[<?= $key /* @noEscape */ ?>][buyer_note]"
+                                    ><?= $escaper->escapeHtml($lineInput['buyer_note'] ?? $item['buyer_note']) ?></textarea>
+                                </div>
+                                <div class="field choice kramkit-quote-list__remove">
+                                    <input type="checkbox" id="<?= $prefix /* @noEscape */ ?>-remove"
+                                           name="lines[<?= $key /* @noEscape */ ?>][remove]" value="1"
+                                            <?= !empty($lineInput['remove']) ? 'checked' : '' ?>>
+                                    <label for="<?= $prefix /* @noEscape */ ?>-remove">
+                                        <?= $escaper->escapeHtml(__('Remove item')) ?>
+                                    </label>
+                                </div>
+                            </div>
+                        </fieldset>
+                    <?php endforeach; ?>
+
+                    <div class="field kramkit-quote-list__message">
+                        <label class="label" for="quote-list-message">
+                            <?= $escaper->escapeHtml(__('Message to the seller (optional)')) ?>
+                        </label>
+                        <textarea id="quote-list-message" name="message" rows="4" maxlength="2000"
+                        ><?= $escaper->escapeHtml($input['message'] ?? $basket['message']) ?></textarea>
+                    </div>
+                    <div class="kramkit-quote__links kramkit-quote-list__actions">
+                        <button type="submit" class="action secondary btn btn-secondary">
+                            <?= $escaper->escapeHtml(__('Save Changes')) ?>
+                        </button>
+                        <button type="submit" class="action primary btn btn-primary" formaction="<?= $escaper->escapeUrl(
+                            $block->getUrl('requestquote/request/send', ['_secure' => true])
+                        ) ?>">
+                            <?= $escaper->escapeHtml(__('Send Quote Request')) ?>
+                        </button>
+                    </div>
+                    <?php if ($templates !== null): ?>
+                        <?php $templateUrl = $block->getUrl('requestquote/request/template', ['_secure' => true]); ?>
+                        <details class="kramkit-quote-list__panel"<?= isset($input['template_name']) ? ' open' : '' ?>>
+                            <summary><?= $escaper->escapeHtml(__('Save this list as a template')) ?></summary>
+                            <p><?= $escaper->escapeHtml(__(
+                                'Save the current edits to a template. Choose Save Changes to update your active list.'
+                            )) ?></p>
+                            <?php if (count($templates) < \KramKit\RequestQuote\Model\Basket\Templates::LIMIT): ?>
+                                <div class="field">
+                                    <label class="label" for="quote-template-name">
+                                        <?= $escaper->escapeHtml(__('New template name')) ?>
+                                    </label>
+                                    <input type="text" class="input-text" id="quote-template-name" name="template_name"
+                                           maxlength="80" value="<?= $escaper->escapeHtmlAttr($input['template_name'] ?? '') ?>">
+                                </div>
+                                <button type="submit" class="action secondary btn btn-secondary"
+                                        formaction="<?= $escaper->escapeUrl($templateUrl) ?>"
+                                        name="template_action" value="save">
+                                    <?= $escaper->escapeHtml(__('Save New Template')) ?>
+                                </button>
+                            <?php else: ?>
+                                <p><?= $escaper->escapeHtml(__('You have reached the template limit for this store view.')) ?></p>
+                            <?php endif; ?>
+                            <?php if ($templates): ?>
+                                <div class="field">
+                                    <label class="label" for="quote-template-reference">
+                                        <?= $escaper->escapeHtml(__('Template to replace')) ?>
+                                    </label>
+                                    <select id="quote-template-reference" name="template_ref">
+                                        <option value=""><?= $escaper->escapeHtml(__('Choose a template')) ?></option>
+                                        <?php foreach ($templates as $template): ?>
+                                            <option value="<?= $escaper->escapeHtmlAttr(
+                                                $template['template_id'] . ':' . $template['revision']
+                                            ) ?>"><?= $escaper->escapeHtml($template['name']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="field choice">
+                                    <input type="checkbox" id="quote-template-replace" name="confirm_replace" value="1">
+                                    <label for="quote-template-replace">
+                                        <?= $escaper->escapeHtml(__('Replace all contents of the selected template')) ?>
+                                    </label>
+                                </div>
+                                <button type="submit" class="action secondary btn btn-secondary"
+                                        formaction="<?= $escaper->escapeUrl($templateUrl) ?>"
+                                        name="template_action" value="replace">
+                                    <?= $escaper->escapeHtml(__('Replace Template')) ?>
+                                </button>
+                            <?php endif; ?>
+                        </details>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
+        </section>
+
+        <?php if ($templates): ?>
+            <?= $block->getChildHtml('list_templates') /* @noEscape */ ?>
+        <?php endif; ?>
+
+        <section aria-labelledby="quote-list-add">
+            <h2 id="quote-list-add"><?= $escaper->escapeHtml(__('Add products')) ?></h2>
+            <?php if ($basket['items']): ?>
+                <p><?= $escaper->escapeHtml(__('Save any changes above before adding more products.')) ?></p>
+            <?php endif; ?>
+            <div class="kramkit-quote-list__sources">
+                <form class="kramkit-quote-list__panel" action="<?= $escaper->escapeUrl($editUrl) ?>" method="post">
+                    <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                    <input type="hidden" name="quote_action" value="import">
+                    <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($basket['revision']) ?>">
+                    <input type="hidden" name="fingerprint"
+                           value="<?= $escaper->escapeHtmlAttr($basket['fingerprint']) ?>">
+                    <div class="field required">
+                        <label class="label" for="quote-list-skus">
+                            <?= $escaper->escapeHtml(__('Paste SKUs')) ?>
+                        </label>
+                        <p id="quote-list-import-format">
+                            <?= $escaper->escapeHtml(__(
+                                'Paste up to 100 rows. Enter an exact SKU and quantity, followed by an optional '
+                                . 'target unit price in %1. Separate fields with tabs or commas. Omit column headings.',
+                                $basket['currency']
+                            )) ?>
+                        </p>
+                        <textarea id="quote-list-skus" name="text" rows="5" maxlength="50000" required
+                                  aria-describedby="quote-list-import-format" spellcheck="false"
+                        ><?= $escaper->escapeHtml($input['text'] ?? '') ?></textarea>
+                    </div>
+                    <button type="submit" class="action secondary btn btn-secondary">
+                        <?= $escaper->escapeHtml(__('Add SKUs')) ?>
+                    </button>
+                </form>
+
+                <form class="kramkit-quote-list__panel" action="<?= $escaper->escapeUrl($editUrl) ?>" method="post">
+                    <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                    <input type="hidden" name="quote_action" value="cart">
+                    <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($basket['revision']) ?>">
+                    <h3><?= $escaper->escapeHtml(__('Shopping cart')) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('Copy the products, quantities and options in your active cart.')) ?></p>
+                    <button type="submit" class="action secondary btn btn-secondary">
+                        <?= $escaper->escapeHtml(__('Copy Cart Items')) ?>
+                    </button>
+                </form>
+            </div>
+        </section>
+    <?php endif; ?>
+</div>

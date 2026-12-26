@@ -1,0 +1,129 @@
+<?php
+/** @var \KramKit\RequestQuote\Model\ProposalPdf\Document $document */
+?>
+<style>
+    body { color: #192c41; font-variant-ligatures: no-common-ligatures; line-height: 1.4; }
+    table { width: 100%; border-collapse: collapse; }
+    .hero { background-color: #132c45; color: #ffffff; border-top: 2mm solid #169487; }
+    .hero td { padding: 7mm 7mm 6mm; }
+    .merchant { color: #b1e1da; font-size: 11pt; font-weight: bold; }
+    .title { color: #ffffff; font-size: 25pt; font-weight: bold; line-height: 1.15; }
+    .reference { color: #e0ebf6; font-size: 9.5pt; }
+    .facts td { padding: 4mm; vertical-align: top; border: 1px solid #d8e3ee; }
+    .facts { background-color: #f4f7fa; }
+    .label { color: #53697e; font-size: 8pt; font-weight: bold; }
+    .status { background-color: #e8f5f1; color: #164c44; padding: 2.5mm 4mm; margin: 0 0 6mm; }
+    .status-old { background-color: #f9f2e5; color: #684915; }
+    h2 { color: #132c45; font-size: 13pt; margin: 5mm 0 2.5mm; }
+    .items thead th { background-color: #233e58; color: #ffffff; font-size: 8.5pt; padding: 2.5mm; }
+    .items td { vertical-align: top; padding: 2.5mm; border-bottom: 1px solid #d8e3ee; }
+    .sku { color: #53697e; font-size: 8pt; }
+    .options { color: #304a62; font-size: 8.5pt; }
+    .number { text-align: right; font-size: 9pt; }
+    .subtotal { background-color: #132c45; color: #ffffff; }
+    .subtotal td { padding: 3.5mm 4mm; }
+    .subtotal-amount { font-size: 13pt; font-weight: bold; text-align: right; }
+    .exclusions { color: #53697e; font-size: 8.5pt; margin-top: 2mm; }
+    .message { border-left: 1.2mm solid #169487; background-color: #f4f7fa; padding: 3.5mm; }
+</style>
+
+<table class="hero">
+    <tr><td>
+        <span class="merchant"><?= $document->multiline($offer['store_name']) /* @noEscape */ ?></span><br>
+        <span class="title"><?= $document->text(__('Quote Proposal')) /* @noEscape */ ?></span><br>
+        <span class="reference"><?= $document->text(__(
+            'Request #%1 · Version %2',
+            $offer['request_id'],
+            $offer['version']
+        )) /* @noEscape */ ?></span>
+    </td></tr>
+</table>
+
+<table class="facts">
+    <tr>
+        <td style="width:41%">
+            <span class="label"><?= $document->text(__('Offer issued')) /* @noEscape */ ?></span><br>
+            <?= $document->text(__('%1 UTC', $offer['created_at'])) /* @noEscape */ ?>
+        </td>
+        <td style="width:41%">
+            <span class="label"><?= $document->text(__('Offer expiration')) /* @noEscape */ ?></span><br>
+            <?= $document->text($offer['expires_at'] === null
+                ? __('No expiration recorded')
+                : __('%1 UTC', $offer['expires_at'])) /* @noEscape */ ?>
+        </td>
+        <td style="width:18%">
+            <span class="label"><?= $document->text(__('Currency')) /* @noEscape */ ?></span><br>
+            <?= $document->text($currency) /* @noEscape */ ?>
+        </td>
+    </tr>
+</table>
+
+<?php $older = in_array($offer['status'], ['superseded', 'expired', 'outdated'], true); ?>
+<p class="status<?= $older ? ' status-old' : '' ?>">
+    <strong><?= $document->text($status) /* @noEscape */ ?></strong>
+    <?php if ($statusDetail !== null): ?>
+        &nbsp; <?= $document->text($statusDetail) /* @noEscape */ ?>
+    <?php endif; ?>
+</p>
+
+<h2><?= $document->text(__('Offered items')) /* @noEscape */ ?></h2>
+<table class="items">
+    <thead>
+        <tr>
+            <th style="width:43%;text-align:left"><?= $document->text(__('Item')) /* @noEscape */ ?></th>
+            <th style="width:13%;text-align:right"><?= $document->text(__('Quantity')) /* @noEscape */ ?></th>
+            <th style="width:19%;text-align:right"><?= $document->text(__('Unit price')) /* @noEscape */ ?></th>
+            <th style="width:25%;text-align:right"><?= $document->text(__('Line total')) /* @noEscape */ ?></th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($offer['items'] as $item): ?>
+            <?php
+            $quantity = str_contains($item['qty'], '.') ? rtrim(rtrim($item['qty'], '0'), '.') : $item['qty'];
+            $options = $document->optionFragments($item['options']);
+            ?>
+            <tr>
+                <td>
+                    <strong><?= $document->multiline($item['name']) /* @noEscape */ ?></strong><br>
+                    <span class="sku"><?= $document->multiline(__('SKU: %1', $item['sku'])) /* @noEscape */ ?></span>
+                    <?php if ($options): ?>
+                        <br><span class="options"><?= $document->multiline($options[0]) /* @noEscape */ ?></span>
+                    <?php endif; ?>
+                </td>
+                <td class="number"><?= $document->text($quantity) /* @noEscape */ ?></td>
+                <td class="number"><?= $document->text($item['unit_price']) /* @noEscape */ ?></td>
+                <td class="number"><?= $document->text($item['row_total']) /* @noEscape */ ?></td>
+            </tr>
+            <?php foreach (array_slice($options, 1) as $continuation): ?>
+                <tr>
+                    <td colspan="4" class="options">
+                        <span class="sku"><?= $document->multiline(__(
+                            'Options continued (SKU: %1)',
+                            $item['sku']
+                        )) /* @noEscape */ ?></span><br>
+                        <?= $document->multiline($continuation) /* @noEscape */ ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+    </tbody>
+</table>
+
+<div style="page-break-inside:avoid">
+    <table class="subtotal">
+        <tr>
+            <td><?= $document->text(__('Offered subtotal')) /* @noEscape */ ?></td>
+            <td class="subtotal-amount"><?= $document->text(__(
+                '%1 %2',
+                $offer['subtotal'],
+                $currency
+            )) /* @noEscape */ ?></td>
+        </tr>
+    </table>
+    <p class="exclusions"><?= $document->text(__('Prices exclude tax and shipping.')) /* @noEscape */ ?></p>
+</div>
+
+<?php if ($offer['message'] !== ''): ?>
+    <h2><?= $document->text(__('Seller Message')) /* @noEscape */ ?></h2>
+    <div class="message"><?= $document->multiline($offer['message']) /* @noEscape */ ?></div>
+<?php endif; ?>

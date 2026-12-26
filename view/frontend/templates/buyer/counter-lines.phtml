@@ -1,0 +1,41 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$request = $block->getParentBlock()->getData('quote_request');
+$fields = $block->getParentBlock()->getData('counter_draft')['lines'] ?? [];
+?>
+<details class="kramkit-quote__counter"<?= $fields ? ' open' : '' ?>>
+    <summary><?= $escaper->escapeHtml(__('Suggest prices or changes by item')) ?></summary>
+    <p><?= $escaper->escapeHtml(__(
+        'Fill in only the items you want to discuss. The seller will see your suggestions with this revision.'
+    )) ?></p>
+    <?php foreach ($request['items'] as $item): ?>
+        <?php $id = (int)$item['item_id']; ?>
+        <fieldset class="kramkit-quote__counter-item">
+            <legend><?= $escaper->escapeHtml($item['name']) ?></legend>
+            <p class="kramkit-quote__sku"><?= $escaper->escapeHtml(__(
+                '%1 · %2 units · %3 each',
+                $item['sku'],
+                $block->quantity((string)$item['qty']),
+                $block->amount((string)$item['unit_price'], $request['currency'])
+            )) ?></p>
+            <?php if ($item['options'] !== ''): ?>
+                <p class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></p>
+            <?php endif; ?>
+            <div class="kramkit-quote__counter-fields">
+                <label>
+                    <?= $escaper->escapeHtml(__('Your unit price (%1)', $request['currency'])) ?>
+                    <input name="counter_lines[<?= (int)$id ?>][unit_price]" type="text" inputmode="decimal"
+                           maxlength="13" value="<?= $escaper->escapeHtmlAttr($fields[$id]['unit_price'] ?? '') ?>"
+                           title="<?= $escaper->escapeHtmlAttr(__('Use a decimal point and up to four decimal places.')) ?>">
+                </label>
+                <label>
+                    <?= $escaper->escapeHtml(__('Note to seller')) ?>
+                    <textarea name="counter_lines[<?= (int)$id ?>][note]" rows="2" maxlength="500"><?=
+                        $escaper->escapeHtml($fields[$id]['note'] ?? '')
+                    ?></textarea>
+                </label>
+            </div>
+        </fieldset>
+    <?php endforeach; ?>
+</details>

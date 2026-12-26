@@ -1,0 +1,14 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\ProductAction $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$product = $block->getProduct();
+?>
+<?php if ($product && in_array($product->getTypeId(), ['simple', 'virtual', 'configurable'], true)): ?>
+    <p>
+        <button type="button" class="action secondary" disabled
+                data-quote-url="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/edit', ['_secure' => true])) ?>"
+                data-mage-init='{"KramKit_RequestQuote/js/add-product":{}}'>
+            <?= $escaper->escapeHtml(__('Add to Quote List')) ?>
+        </button>
+    </p>
+<?php endif; ?>

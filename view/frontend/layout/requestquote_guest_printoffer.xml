@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="kramkit_requestquote_print_offer"/>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\RequestQuote\Block\Guest\Portal" name="kramkit.requestquote.guest"
+                   template="KramKit_RequestQuote::buyer/print-offer.phtml" cacheable="false"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_RequestQuote::requests" title="Quote Requests" translate="title"
+             module="KramKit_RequestQuote" sortOrder="80" parent="Magento_Sales::sales_operation"
+             action="kramkit_requestquote/request/index" resource="KramKit_RequestQuote::view"/>
+        <add id="KramKit_RequestQuote::performance" title="Quote Performance" translate="title"
+             module="KramKit_RequestQuote" sortOrder="81" parent="Magento_Sales::sales_operation"
+             action="kramkit_requestquote/report/index" resource="KramKit_RequestQuote::view"/>
+        <add id="KramKit_RequestQuote::health" title="Quote Health" translate="title"
+             module="KramKit_RequestQuote" sortOrder="82" parent="Magento_Sales::sales_operation"
+             action="kramkit_requestquote/health/index" resource="KramKit_RequestQuote::config"/>
+    </menu>
+</config>

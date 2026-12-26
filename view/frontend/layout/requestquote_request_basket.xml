@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="2columns-left"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="customer_account"/>
+    <head>
+        <css src="KramKit_RequestQuote::css/buyer.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\RequestQuote\Block\Buyer\QuotePage" name="kramkit.requestquote.page"
+                   template="KramKit_RequestQuote::buyer/basket.phtml" cacheable="false">
+                <arguments>
+                    <argument name="targets" xsi:type="object">KramKit\RequestQuote\ViewModel\Targets</argument>
+                </arguments>
+                <block class="Magento\Framework\View\Element\Template" name="kramkit.requestquote.list.templates"
+                       as="list_templates" template="KramKit_RequestQuote::buyer/list-templates.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

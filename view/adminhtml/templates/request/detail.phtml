@@ -1,0 +1,731 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Adminhtml\Request\Detail $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$quoteRequest = $block->getData('quote_request');
+$items = $quoteRequest['items'];
+$availableActions = $block->getAvailableActions();
+$canOffer = in_array('offer', $availableActions, true);
+$canDecline = in_array('decline', $availableActions, true);
+$storeId = (int) $quoteRequest['store_id'];
+$draft = $block->getData('review_draft') ?: [];
+$offerDraft = ($draft['action'] ?? '') === 'offer' ? $draft : [];
+$declineDraft = ($draft['action'] ?? '') === 'decline' ? $draft : [];
+$staffDraft = $block->getData('staff_draft');
+$draftRevision = $block->getData('draft_revision') ?? 0;
+$beforePreview = $offerDraft['before_preview'] ?? [];
+$hasTargetPrices = (bool)array_filter($items, static fn (array $item): bool => isset($item['target_price']));
+$hasCounterPrices = (bool)array_filter($items, static fn (array $item): bool => isset($item['counter_price']));
+$hasCounterLines = $hasCounterPrices
+    || (bool)array_filter($items, static fn (array $item): bool => ($item['counter_note'] ?? '') !== '');
+$replyTemplates = $block->getData('reply_templates') ?? [];
+$targets = $block->getData('targets');
+$workingPrices = $offerDraft['prices'] ?? $staffDraft['prices'] ?? null;
+$summary = $targets->summarize($items, $workingPrices);
+$margin = $block->getData('margin_preview');
+$marginError = $block->getData('margin_error');
+$marginHistory = $block->getData('margin_history') ?? [];
+$independent = (bool)$block->getData('independent_approval');
+$canOverrideMargin = (bool)$block->getData('can_override_margin');
+$handoff = $block->getData('handoff');
+$owner = $handoff ?? $quoteRequest;
+$ownerId = isset($owner['owner_id']) ? (int)$owner['owner_id'] : null;
+$ownerLabel = $ownerId === null ? __('Unassigned') : ($owner['owner_username'] ?? __('Administrator #%1', $ownerId));
+?>
+<?php if (($quoteRequest['origin'] ?? '') === 'sales'): ?>
+    <p><?= $escaper->escapeHtml(__('Sales initiated this offer for the customer.')) ?></p>
+<?php endif; ?>
+<div class="page-actions">
+    <a href="<?= $escaper->escapeUrl($block->getInboxUrl()) ?>" class="action-back">
+        <?= $escaper->escapeHtml(__('Back to Quote Requests')) ?>
+    </a>
+</div>
+
+<?php if (($quoteRequest['card_status'] ?? null) === 'review'): ?>
+    <div class="message message-warning">
+        <?= $escaper->escapeHtml(__(
+            'Stripe reconciliation needs review. Check the session, amount and store credentials before fulfillment.'
+        )) ?>
+    </div>
+<?php endif; ?>
+
+<?php if (!$block->isReviewEnabled($storeId)): ?>
+    <div class="message message-notice">
+        <?= $escaper->escapeHtml(__('Quote request review is disabled for this store view.')) ?>
+    </div>
+<?php endif; ?>
+
+<section class="admin__page-section" aria-labelledby="quote-request-summary">
+    <div class="admin__page-section-title">
+        <h2 class="title" id="quote-request-summary"><?= $escaper->escapeHtml(__('Request Details')) ?></h2>
+    </div>
+    <div class="admin__page-section-content">
+        <table class="admin__table-secondary">
+            <tbody>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <td><?= $escaper->escapeHtml($block->getStatusLabel($quoteRequest['status'])) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Next Step')) ?></th>
+                    <td><?= $escaper->escapeHtml($block->getNextStep($quoteRequest['status'], $storeId, $quoteRequest['expires_at'])) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Owner')) ?></th>
+                    <td><?= $escaper->escapeHtml($ownerLabel) ?></td>
+                </tr>
+                <?php if (!empty($quoteRequest['order_increment_id'])): ?>
+                    <?php $orderUrl = $block->getOrderUrl((int)($quoteRequest['order_id'] ?? 0)); ?>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Related Order')) ?></th>
+                        <td>
+                            <?php if ($orderUrl !== null): ?>
+                                <a href="<?= $escaper->escapeUrl($orderUrl) ?>">
+                                    <?= $escaper->escapeHtml(__('#%1', $quoteRequest['order_increment_id'])) ?>
+                                </a>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml(__('#%1', $quoteRequest['order_increment_id'])) ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml(__('Accepted Quote Version')) ?></th>
+                        <td><?= $escaper->escapeHtml($quoteRequest['order_version'] ?? __('—')) ?></td>
+                    </tr>
+                <?php endif; ?>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Customer Email')) ?></th>
+                    <td><?= $escaper->escapeHtml($quoteRequest['customer_email']) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Store ID')) ?></th>
+                    <td><?= $escaper->escapeHtml((string) $quoteRequest['store_id']) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Submitted (UTC)')) ?></th>
+                    <td><?= $escaper->escapeHtml($quoteRequest['created_at']) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Updated (UTC)')) ?></th>
+                    <td><?= $escaper->escapeHtml($quoteRequest['updated_at']) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Offer Expires (UTC)')) ?></th>
+                    <td><?= $escaper->escapeHtml($quoteRequest['expires_at'] ?? __('—')) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Currency')) ?></th>
+                    <td><?= $escaper->escapeHtml($quoteRequest['currency']) ?></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml(__('Subtotal (excl. tax and shipping)')) ?></th>
+                    <td><?= $escaper->escapeHtml($block->displayAmount($quoteRequest['subtotal'])) ?></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<?php if ($handoff !== null): ?>
+    <section class="admin__page-section" aria-labelledby="quote-request-handoff">
+        <div class="admin__page-section-title">
+            <h2 class="title" id="quote-request-handoff"><?= $escaper->escapeHtml(__('Sales Handoff')) ?></h2>
+        </div>
+        <?php if ($handoff['updated_at'] !== null): ?>
+            <p><?= $escaper->escapeHtml(__(
+                'Last edited by %1 on %2 UTC.',
+                $handoff['editor_username'] ?? __('Administrator #%1', $handoff['editor_id']),
+                $handoff['updated_at']
+            )) ?></p>
+        <?php endif; ?>
+        <?php if ($handoff['editable']): ?>
+            <form action="<?= $escaper->escapeUrl($block->getHandoffUrl()) ?>" method="post"
+                  aria-labelledby="quote-request-handoff">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="request_id"
+                       value="<?= $escaper->escapeHtmlAttr($quoteRequest['request_id']) ?>">
+                <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($quoteRequest['version']) ?>">
+                <input type="hidden" name="handoff_revision" value="<?= $escaper->escapeHtmlAttr($handoff['revision']) ?>">
+                <fieldset class="admin__fieldset">
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="quote-request-owner">
+                            <?= $escaper->escapeHtml(__('Owner')) ?>
+                        </label>
+                        <div class="admin__field-control">
+                            <select class="admin__control-select" name="owner_id" id="quote-request-owner">
+                                <option value=""<?= $ownerId === null ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml(__('Unassigned')) ?>
+                                </option>
+                                <?php if ($ownerId !== null && !isset($handoff['assignees'][$ownerId])): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($ownerId) ?>" selected>
+                                        <?= $escaper->escapeHtml(__('%1 (current owner)', $ownerLabel)) ?>
+                                    </option>
+                                <?php endif; ?>
+                                <?php foreach ($handoff['assignees'] as $id => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($id) ?>"<?= $ownerId === $id ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="quote-request-handoff-note">
+                            <?= $escaper->escapeHtml(__('Internal Note')) ?>
+                        </label>
+                        <div class="admin__field-control">
+                            <textarea class="admin__control-textarea" name="note" id="quote-request-handoff-note"
+                                      aria-describedby="quote-request-handoff-help" rows="4" maxlength="2000"><?= $escaper->escapeHtml(
+                                          $handoff['note']
+                                      ) ?></textarea>
+                            <p id="quote-request-handoff-help">
+                                <?= $escaper->escapeHtml(__('Up to 2,000 characters. Visible to staff who can manage quote requests.')) ?>
+                            </p>
+                        </div>
+                    </div>
+                </fieldset>
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Save Sales Handoff')) ?></button>
+            </form>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('Internal Note')) ?></p>
+            <p><?= /* @noEscape */ nl2br($escaper->escapeHtml($handoff['note'] === '' ? __('—') : $handoff['note'])) ?></p>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
+<?php if ($block->getData('approvals')): ?>
+    <?= $block->getChildHtml('approval_history') ?>
+<?php endif; ?>
+
+<section class="admin__page-section" aria-labelledby="quote-request-items">
+    <div class="admin__page-section-title">
+        <h2 class="title" id="quote-request-items"><?= $escaper->escapeHtml(__('Requested Items')) ?></h2>
+    </div>
+    <p>
+        <?= $escaper->escapeHtml(
+            __('All amounts are in %1 and exclude tax and shipping.', $quoteRequest['currency'])
+        ) ?>
+    </p>
+    <?php if ($summary): ?>
+        <p>
+            <strong><?= $escaper->escapeHtml($workingPrices === null
+                ? __('Buyer targets') : __('Proposal preview')) ?></strong>
+            <?= $escaper->escapeHtml($targets->describe($summary, $quoteRequest['currency'])) ?>
+        </p>
+    <?php endif; ?>
+    <?php if ($canOffer): ?>
+        <form action="<?= $escaper->escapeUrl($block->getProposalUrl()) ?>" method="post"
+              aria-label="<?= $escaper->escapeHtmlAttr(__('Create an offer')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="request_id" value="<?= $escaper->escapeHtmlAttr($quoteRequest['request_id']) ?>">
+            <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($quoteRequest['version']) ?>">
+            <input type="hidden" name="draft_revision" value="<?= $escaper->escapeHtmlAttr($draftRevision) ?>">
+            <input type="hidden" name="review_action" value="offer">
+            <?php if ($staffDraft !== null): ?>
+                <p><?= $escaper->escapeHtml(
+                    __(
+                        'Staff draft saved by %1 on %2 UTC.',
+                        $staffDraft['username'] ?? __('Administrator #%1', $staffDraft['admin_id']),
+                        $staffDraft['updated_at']
+                    )
+                ) ?></p>
+            <?php endif; ?>
+            <?php if ($beforePreview !== []): ?>
+                <div class="message message-notice">
+                    <?= $escaper->escapeHtml(__('Price preview. Review the changes before saving or publishing.')) ?>
+                </div>
+            <?php endif; ?>
+            <p id="quote-request-price-help">
+                <?= $escaper->escapeHtml(
+                    !empty($quoteRequest['checkout_enabled'])
+                        ? __('Enter positive unit prices. Unit prices and line totals can have up to two decimal places.')
+                        : __('Enter a positive unit price for each line, with up to four decimal places.')
+                ) ?>
+            </p>
+    <?php endif; ?>
+    <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+         aria-labelledby="quote-request-items">
+        <table class="data-grid" aria-labelledby="quote-request-items">
+            <thead>
+                <tr>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Buyer Target Unit Price')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Buyer Note')) ?></th>
+                    <?php if ($hasCounterLines): ?>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Buyer Counteroffer')) ?></th>
+                    <?php endif; ?>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Latest Offer Unit Price')) ?></th>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Line Total')) ?></th>
+                    <?php if ($canOffer): ?>
+                        <?php if ($beforePreview !== []): ?>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Before Preview')) ?></th>
+                        <?php endif; ?>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('New Unit Price')) ?></th>
+                    <?php endif; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($items as $item): ?>
+                    <?php $priceLabel = __('New unit price for %1, line %2', $item['name'], $item['item_id']); ?>
+                    <?php $buyerNote = $item['buyer_note'] ?? ''; ?>
+                    <?php $previousPrice = $beforePreview[$item['item_id']] ?? ''; ?>
+                    <tr>
+                        <th scope="row">
+                            <?= $escaper->escapeHtml($item['name']) ?>
+                            <?php if ($item['options'] !== ''): ?>
+                                <div><?= /* @noEscape */ nl2br($escaper->escapeHtml($item['options'])) ?></div>
+                            <?php endif; ?>
+                        </th>
+                        <td><?= $escaper->escapeHtml($item['sku']) ?></td>
+                        <td><?= $escaper->escapeHtml($item['qty']) ?></td>
+                        <td><?= $escaper->escapeHtml($block->displayAmount($item['target_price'] ?? null)) ?></td>
+                        <td><?= /* @noEscape */ nl2br($escaper->escapeHtml($buyerNote === '' ? __('—') : $buyerNote)) ?></td>
+                        <?php if ($hasCounterLines): ?>
+                            <?php $counterNote = $item['counter_note'] ?? ''; ?>
+                            <td>
+                                <?php if (isset($item['counter_price'])): ?>
+                                    <div><?= $escaper->escapeHtml(
+                                        __('Unit price %1', $block->displayAmount($item['counter_price']))
+                                    ) ?></div>
+                                <?php elseif ($counterNote === ''): ?>
+                                    <?= $escaper->escapeHtml(__('—')) ?>
+                                <?php endif; ?>
+                                <?php if ($counterNote !== ''): ?>
+                                    <div><?= /* @noEscape */ nl2br($escaper->escapeHtml($counterNote)) ?></div>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
+                        <td><?= $escaper->escapeHtml($block->displayAmount($item['unit_price'])) ?></td>
+                        <td><?= $escaper->escapeHtml($block->displayAmount($item['row_total'])) ?></td>
+                        <?php if ($canOffer): ?>
+                            <?php if ($beforePreview !== []): ?>
+                                <td><?= $escaper->escapeHtml($previousPrice === '' ? __('—') : $previousPrice) ?></td>
+                            <?php endif; ?>
+                            <td>
+                                <input type="text" class="admin__control-text"
+                                       name="prices[<?= $escaper->escapeHtmlAttr($item['item_id']) ?>]"
+                                       aria-label="<?= $escaper->escapeHtmlAttr($priceLabel) ?>"
+                                       aria-describedby="quote-request-price-help"
+                                       value="<?= $escaper->escapeHtmlAttr(
+                                           $offerDraft['prices'][$item['item_id']]
+                                           ?? $staffDraft['prices'][$item['item_id']]
+                                           ?? $item['unit_price']
+                                           ?? ''
+                                       ) ?>"
+                                       inputmode="decimal" maxlength="32" pattern="[0-9]{1,8}([.][0-9]{1,4})?" required>
+                            </td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php if ($canOffer): ?>
+            <?php if ($margin !== null): ?>
+                <button type="submit" class="action-secondary" name="proposal_action" value="preview_margin" formnovalidate>
+                    <?= $escaper->escapeHtml(__('Preview Gross Margin')) ?>
+                </button>
+                <?php if (!$margin['missing_costs']): ?>
+                    <button type="submit" class="action-secondary" name="proposal_action"
+                            value="apply_margin_floor" aria-describedby="quote-request-minimum-margin-help" formnovalidate>
+                        <?= $escaper->escapeHtml(__('Preview Minimum Margin Prices')) ?>
+                    </button>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($hasTargetPrices): ?>
+                <button type="submit" class="action-secondary" name="proposal_action"
+                        value="copy_targets" formnovalidate>
+                    <?= $escaper->escapeHtml(__('Preview Buyer Target Prices')) ?>
+                </button>
+            <?php endif; ?>
+            <?php if ($hasCounterPrices): ?>
+                <button type="submit" class="action-secondary" name="proposal_action"
+                        value="copy_counter_prices" formnovalidate>
+                    <?= $escaper->escapeHtml(__('Preview Counter Prices')) ?>
+                </button>
+            <?php endif; ?>
+            <?php if ($margin !== null && !$margin['missing_costs']): ?>
+                <p id="quote-request-minimum-margin-help">
+                    <?= $escaper->escapeHtml(__('Raise prices below the margin floor and fill blank prices.')) ?>
+                </p>
+            <?php endif; ?>
+            <fieldset class="admin__fieldset">
+                <div class="admin__field">
+                    <label class="admin__field-label" for="quote-request-percentage">
+                        <?= $escaper->escapeHtml(__('Price Change (%)')) ?>
+                    </label>
+                    <div class="admin__field-control">
+                        <input class="admin__control-text" type="text" name="percent" id="quote-request-percentage"
+                               inputmode="decimal" maxlength="16" aria-describedby="quote-request-percentage-help"
+                               value="<?= $escaper->escapeHtmlAttr($offerDraft['percent'] ?? '') ?>">
+                        <button type="submit" class="action-secondary" name="proposal_action"
+                                value="adjust_prices" formnovalidate>
+                            <?= $escaper->escapeHtml(__('Preview Percentage Change')) ?>
+                        </button>
+                        <p id="quote-request-percentage-help">
+                            <?= $escaper->escapeHtml(__('Use a negative percentage to lower prices. Blank prices stay blank.')) ?>
+                        </p>
+                    </div>
+                </div>
+                <div class="admin__field _required">
+                    <label class="admin__field-label" for="quote-request-expiry">
+                        <?= $escaper->escapeHtml(__('Expires in (days)')) ?>
+                    </label>
+                    <div class="admin__field-control">
+                        <input class="admin__control-text" type="number" name="days" id="quote-request-expiry"
+                               min="1" max="90" step="1"
+                               value="<?= $escaper->escapeHtmlAttr($offerDraft['days'] ?? $staffDraft['days'] ?? '14') ?>"
+                               required>
+                    </div>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="quote-request-offer-message">
+                        <?= $escaper->escapeHtml(__('Message to Customer (optional)')) ?>
+                    </label>
+                    <div class="admin__field-control">
+                        <textarea class="admin__control-textarea" name="message" id="quote-request-offer-message"
+                                  aria-describedby="quote-request-offer-help" rows="4" maxlength="2000"><?= $escaper->escapeHtml(
+                                      $offerDraft['message'] ?? $staffDraft['message'] ?? ''
+                                  ) ?></textarea>
+                        <p id="quote-request-offer-help"><?= $escaper->escapeHtml(__('Up to 2,000 characters.')) ?></p>
+                    </div>
+                </div>
+                <?php if ($replyTemplates !== []): ?>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="quote-request-reply-template">
+                            <?= $escaper->escapeHtml(__('Reply Template')) ?>
+                        </label>
+                        <div class="admin__field-control">
+                            <select class="admin__control-select" name="reply_template" id="quote-request-reply-template">
+                                <option value=""><?= $escaper->escapeHtml(__('Choose a reply template')) ?></option>
+                                <?php foreach ($replyTemplates as $slot => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($slot) ?>">
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div>
+                                <input type="checkbox" class="admin__control-checkbox" name="append_reply_template"
+                                       id="quote-request-append-template" value="1">
+                                <label for="quote-request-append-template">
+                                    <?= $escaper->escapeHtml(__('Append to message')) ?>
+                                </label>
+                            </div>
+                            <button type="submit" class="action-secondary" name="proposal_action"
+                                    value="preview_reply_template" formnovalidate>
+                                <?= $escaper->escapeHtml(__('Preview Reply Template')) ?>
+                            </button>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php if ($canOverrideMargin || $independent): ?>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="quote-request-margin-reason">
+                            <?= $escaper->escapeHtml(__('Private Margin Exception Reason')) ?>
+                        </label>
+                        <div class="admin__field-control">
+                            <textarea class="admin__control-textarea" name="margin_exception_reason"
+                                      id="quote-request-margin-reason" rows="3" maxlength="2000"
+                                      aria-describedby="quote-request-margin-reason-help"></textarea>
+                            <p id="quote-request-margin-reason-help">
+                                <?= $escaper->escapeHtml($independent
+                                    ? __('A different administrator must review the submitted terms before publication.')
+                                    : __('Required when publishing below the minimum gross margin.')) ?>
+                            </p>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </fieldset>
+            <button type="submit" class="action-secondary" name="proposal_action" value="save_draft" formnovalidate>
+                <?= $escaper->escapeHtml(__('Save Staff Draft')) ?>
+            </button>
+            <?php if ($staffDraft !== null): ?>
+                <button type="submit" class="action-secondary" name="proposal_action"
+                        value="discard_draft" formnovalidate>
+                    <?= $escaper->escapeHtml(__('Discard Staff Draft')) ?>
+                </button>
+            <?php endif; ?>
+            <button type="submit" class="action-primary" formaction="<?= $escaper->escapeUrl($block->getReviewUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Publish Offer')) ?>
+            </button>
+            <?php if ($independent): ?>
+                <button type="submit" class="action-secondary" name="proposal_action" value="request_approval">
+                    <?= $escaper->escapeHtml(__('Submit for Margin Review')) ?>
+                </button>
+                <p><?= $escaper->escapeHtml(__(
+                    'Saving, discarding or resubmitting a draft replaces any pending review for this version.'
+                )) ?></p>
+            <?php elseif ($canOverrideMargin): ?>
+                <button type="submit" class="action-secondary" name="publish_margin_exception" value="1"
+                        formaction="<?= $escaper->escapeUrl($block->getReviewUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('Publish with Margin Exception')) ?>
+                </button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+    <?php if ($canOffer): ?>
+        <p><?= $escaper->escapeHtml(!empty($quoteRequest['checkout_enabled'])
+            ? __('The buyer reviews shipping, payment and tax before accepting and placing the order.')
+            : __('Acceptance records an agreement for manual order follow-up.')) ?></p>
+    <?php endif; ?>
+</section>
+
+<?php if ($margin !== null || $marginError !== null || $marginHistory !== []): ?>
+    <section class="admin__page-section" aria-labelledby="quote-request-margin">
+        <div class="admin__page-section-title">
+            <h2 class="title" id="quote-request-margin"><?= $escaper->escapeHtml(__('Gross Margin')) ?></h2>
+        </div>
+        <?php if ($marginError !== null): ?>
+            <div class="message message-warning"><?= $escaper->escapeHtml($marginError) ?></div>
+        <?php endif; ?>
+        <?php if ($margin !== null): ?>
+            <p><?= $escaper->escapeHtml(__('Minimum gross margin is %1 for each line and the whole offer.',
+                $block->displayMarginPercent($margin['floor']))) ?></p>
+            <p><?= $escaper->escapeHtml(__('Uses current catalog costs in %1. Publishing checks costs and the minimum again.',
+                $margin['currency'])) ?></p>
+            <?php if ($margin['price_error'] !== null): ?>
+                <div class="message message-warning"><?= $escaper->escapeHtml($margin['price_error']) ?></div>
+            <?php endif; ?>
+            <?php if ($margin['missing_costs']): ?>
+                <div class="message message-warning">
+                    <?= $escaper->escapeHtml(__('Every line needs a verifiable catalog cost to publish an offer.')) ?>
+                </div>
+            <?php elseif ($margin['below_floor']): ?>
+                <div class="message message-warning">
+                    <?= $escaper->escapeHtml(__('The proposed prices are below the minimum gross margin.')) ?>
+                </div>
+            <?php endif; ?>
+            <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-labelledby="quote-request-margin">
+                <table class="data-grid" aria-labelledby="quote-request-margin">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Unit Cost')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Cost')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Offer Amount')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Gross Profit')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Gross Margin')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($items as $item): ?>
+                            <?php $line = $margin['items'][$item['item_id']]; ?>
+                            <tr>
+                                <th scope="row"><?= $escaper->escapeHtml($item['sku']) ?></th>
+                                <td><?= $escaper->escapeHtml($block->displayMarginAmount($line['unit_cost'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->displayMarginAmount($line['cost'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->displayMarginAmount($line['revenue'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->displayMarginAmount($line['profit'])) ?></td>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->displayMarginPercent($line['percent'])) ?>
+                                    <?php if ($line['below_floor']): ?>
+                                        <strong><?= $escaper->escapeHtml(__('Below minimum')) ?></strong>
+                                    <?php elseif ($line['cost'] === null): ?>
+                                        <strong><?= $escaper->escapeHtml(__('Cost unavailable')) ?></strong>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th scope="row" colspan="2"><?= $escaper->escapeHtml(__('Total')) ?></th>
+                            <td><?= $escaper->escapeHtml($block->displayMarginAmount($margin['total']['cost'])) ?></td>
+                            <td><?= $escaper->escapeHtml($block->displayMarginAmount($margin['total']['revenue'])) ?></td>
+                            <td><?= $escaper->escapeHtml($block->displayMarginAmount($margin['total']['profit'])) ?></td>
+                            <td>
+                                <?= $escaper->escapeHtml($block->displayMarginPercent($margin['total']['percent'])) ?>
+                                <?php if ($margin['total']['below_floor']): ?>
+                                    <strong><?= $escaper->escapeHtml(__('Below minimum')) ?></strong>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        <?php endif; ?>
+        <?php if ($marginHistory !== []): ?>
+            <h3 id="quote-request-margin-exceptions"><?= $escaper->escapeHtml(__('Published Margin Exceptions')) ?></h3>
+            <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-labelledby="quote-request-margin-exceptions">
+                <table class="data-grid" aria-labelledby="quote-request-margin-exceptions">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Offer Revision')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Published (UTC)')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Administrator')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Minimum Margin')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Offer Margin')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Private Reason')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($marginHistory as $exception): ?>
+                            <tr>
+                                <th scope="row"><?= $escaper->escapeHtml($exception['version']) ?></th>
+                                <td><?= $escaper->escapeHtml($exception['created_at']) ?></td>
+                                <td><?= $escaper->escapeHtml(__('#%1', $exception['admin_id'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->displayMarginPercent($exception['snapshot']['floor'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->displayMarginPercent($exception['snapshot']['total']['percent'])) ?></td>
+                                <td><?= /* @noEscape */ nl2br($escaper->escapeHtml($exception['reason'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
+<?php if ($canDecline): ?>
+    <section class="admin__page-section" aria-labelledby="quote-request-decline">
+        <div class="admin__page-section-title">
+            <h2 class="title" id="quote-request-decline"><?= $escaper->escapeHtml(__('Decline Request')) ?></h2>
+        </div>
+        <form action="<?= $escaper->escapeUrl($block->getReviewUrl()) ?>" method="post"
+              aria-labelledby="quote-request-decline">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="request_id" value="<?= $escaper->escapeHtmlAttr($quoteRequest['request_id']) ?>">
+            <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($quoteRequest['version']) ?>">
+            <input type="hidden" name="draft_revision" value="<?= $escaper->escapeHtmlAttr($draftRevision) ?>">
+            <input type="hidden" name="review_action" value="decline">
+            <fieldset class="admin__fieldset">
+                <div class="admin__field _required">
+                    <label class="admin__field-label" for="quote-request-decline-reason">
+                        <?= $escaper->escapeHtml(__('Reason for Customer')) ?>
+                    </label>
+                    <div class="admin__field-control">
+                        <textarea class="admin__control-textarea" name="message" id="quote-request-decline-reason"
+                                  aria-describedby="quote-request-decline-help" rows="4" maxlength="2000" required><?= $escaper->escapeHtml(
+                                      $declineDraft['message'] ?? ''
+                                  ) ?></textarea>
+                        <p id="quote-request-decline-help">
+                            <?= $escaper->escapeHtml(__('Up to 2,000 characters.')) ?>
+                        </p>
+                    </div>
+                </div>
+            </fieldset>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Decline Request')) ?></button>
+        </form>
+    </section>
+<?php endif; ?>
+
+<section class="admin__page-section" aria-labelledby="quote-request-history">
+    <div class="admin__page-section-title">
+        <h2 class="title" id="quote-request-history"><?= $escaper->escapeHtml(__('Negotiation History')) ?></h2>
+    </div>
+    <p>
+        <?= $escaper->escapeHtml(
+            __('All amounts are in %1 and exclude tax and shipping.', $quoteRequest['currency'])
+        ) ?>
+    </p>
+    <ol>
+        <?php foreach ($block->getHistory() as $event): ?>
+            <li>
+                <h3><?= $escaper->escapeHtml($block->getActionLabel($event['action'])) ?></h3>
+                <p>
+                    <?= $escaper->escapeHtml($event['actor_type'] === 'seller'
+                        ? __('Seller #%1', $event['actor_id'])
+                        : __('Customer #%1', $event['actor_id'])) ?>
+                    &middot; <?= $escaper->escapeHtml(__('%1 UTC', $event['created_at'])) ?>
+                </p>
+                <?php if ($event['message'] !== ''): ?>
+                    <p><?= /* @noEscape */ nl2br($escaper->escapeHtml($event['message'])) ?></p>
+                <?php endif; ?>
+                <?php if ($event['expires_at'] !== null): ?>
+                    <p><?= $escaper->escapeHtml(__('Offer expiry (UTC) %1', $event['expires_at'])) ?></p>
+                <?php endif; ?>
+                <?php $counterLines = $event['counter_lines'] ?? []; ?>
+                <?php if ($counterLines !== []): ?>
+                    <?php $counterLabel = __('Buyer counteroffer for revision %1', $event['version']); ?>
+                    <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                         aria-label="<?= $escaper->escapeHtmlAttr($counterLabel) ?>">
+                        <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr($counterLabel) ?>">
+                            <thead>
+                                <tr>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                                    <th class="data-grid-th" scope="col">
+                                        <?= $escaper->escapeHtml(__('Counter Unit Price')) ?>
+                                    </th>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Counter Note')) ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($items as $item): ?>
+                                    <?php $itemId = $item['item_id']; ?>
+                                    <?php if (!isset($counterLines[$itemId])) {
+                                        continue;
+                                    } ?>
+                                    <?php $counterNote = $counterLines[$itemId]['note'] ?? ''; ?>
+                                    <tr>
+                                        <th scope="row"><?= $escaper->escapeHtml(
+                                            __('%1 (%2), line %3', $item['name'], $item['sku'], $itemId)
+                                        ) ?></th>
+                                        <td><?= $escaper->escapeHtml(
+                                            $block->displayAmount($counterLines[$itemId]['unit_price'] ?? null)
+                                        ) ?></td>
+                                        <td><?= /* @noEscape */ nl2br(
+                                            $escaper->escapeHtml($counterNote === '' ? __('—') : $counterNote)
+                                        ) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+                <?php if ($event['prices'] !== []): ?>
+                    <?php $comparisonLabel = __('Unit price comparison for revision %1', $event['version']); ?>
+                    <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                         aria-label="<?= $escaper->escapeHtmlAttr($comparisonLabel) ?>">
+                        <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr($comparisonLabel) ?>">
+                            <thead>
+                                <tr>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                                    <th class="data-grid-th" scope="col">
+                                        <?= $escaper->escapeHtml(__('Previous Unit Price')) ?>
+                                    </th>
+                                    <th class="data-grid-th" scope="col">
+                                        <?= $escaper->escapeHtml(__('New Unit Price')) ?>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($items as $item): ?>
+                                    <?php $itemId = $item['item_id']; ?>
+                                    <tr>
+                                        <th scope="row">
+                                            <?= $escaper->escapeHtml(
+                                                __('%1 (%2), line %3', $item['name'], $item['sku'], $itemId)
+                                            ) ?>
+                                        </th>
+                                        <td>
+                                            <?= $escaper->escapeHtml(
+                                                $block->displayAmount($event['previous_prices'][$itemId] ?? null)
+                                            ) ?>
+                                        </td>
+                                        <td>
+                                            <?= $escaper->escapeHtml(
+                                                $block->displayAmount($event['prices'][$itemId] ?? null)
+                                            ) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th scope="row"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+                                    <td>
+                                        <?= $escaper->escapeHtml($block->displayAmount($event['previous_subtotal'])) ?>
+                                    </td>
+                                    <td><?= $escaper->escapeHtml($block->displayAmount($event['subtotal'])) ?></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+</section>

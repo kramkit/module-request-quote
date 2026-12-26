@@ -1,0 +1,207 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$review = $block->getData('checkout_review');
+$request = $review['request'];
+$choices = $review['choices'];
+$addresses = $review['addresses'];
+$virtual = $review['virtual'];
+$canPlace = $addresses && $review['token'] !== '';
+$accepted = $request['status'] === 'accepted';
+$currency = $request['currency'];
+$addressFields = ['billing_id' => __('Billing address')];
+if (!$virtual) {
+    $addressFields['shipping_id'] = __('Shipping address');
+}
+$methodFields = [];
+if (!$virtual) {
+    $methodFields['shipping_method'] = [__('Shipping method'), $review['shipping_methods']];
+}
+$methodFields['payment_method'] = [__('Payment method'), $review['payment_methods']];
+$totals = ['subtotal' => __('Offered subtotal')];
+if (!$virtual) {
+    $totals['shipping'] = __('Shipping');
+}
+$totals['tax'] = __('Tax');
+$totals['grand_total'] = __('Order total');
+?>
+<div class="kramkit-quote">
+    <a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/view', [
+        'id' => (int)$request['request_id'],
+        '_secure' => true,
+    ])) ?>"><?= $escaper->escapeHtml(__('Back to Quote Request')) ?></a>
+
+    <section aria-labelledby="kramkit-quote-checkout-items">
+        <h2 id="kramkit-quote-checkout-items"><?= $escaper->escapeHtml(__('Items in your order')) ?></h2>
+        <ul class="kramkit-quote__checkout-items">
+            <?php foreach ($request['items'] as $item): ?>
+                <li>
+                    <strong><?= $escaper->escapeHtml($item['name']) ?></strong>
+                    <span class="kramkit-quote__sku">
+                        <?= $escaper->escapeHtml(__('SKU: %1', $item['sku'])) ?>
+                    </span>
+                    <?php if ($item['options'] !== ''): ?>
+                        <span class="kramkit-quote__text"><?= $escaper->escapeHtml($item['options']) ?></span>
+                    <?php endif; ?>
+                    <span><?= $escaper->escapeHtml(__('Quantity: %1', $block->quantity((string)$item['qty']))) ?></span>
+                    <?php if ($item['row_total'] !== null): ?>
+                        <span class="kramkit-quote__amount">
+                            <?= $escaper->escapeHtml(__('Offered line total: %1', $block->checkoutAmount(
+                                (string)$item['row_total'],
+                                $currency
+                            ))) ?>
+                        </span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+
+    <?php if ($review['notice'] !== ''): ?>
+        <div class="message notice" role="status"><?= $escaper->escapeHtml($review['notice']) ?></div>
+    <?php endif; ?>
+
+    <?php if (!$addresses): ?>
+        <p>
+            <?= $escaper->escapeHtml(__('Add an address to your address book to continue checkout.')) ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('customer/address/new', ['_secure' => true])) ?>">
+                <?= $escaper->escapeHtml(__('Add an Address')) ?>
+            </a>
+        </p>
+    <?php else: ?>
+        <form class="form kramkit-quote__checkout" method="post" action="<?= $escaper->escapeUrl($block->getUrl(
+            'requestquote/request/recalculate',
+            ['_secure' => true]
+        )) ?>">
+            <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+            <input type="hidden" name="id" value="<?= $escaper->escapeHtmlAttr($request['request_id']) ?>">
+            <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($request['version']) ?>">
+            <fieldset class="fieldset" aria-describedby="kramkit-quote-update-hint">
+                <legend class="legend"><span><?= $escaper->escapeHtml(__('Checkout Details')) ?></span></legend>
+                <p id="kramkit-quote-update-hint">
+                    <?= $escaper->escapeHtml(__('Select Update Checkout after changing an address or method.')) ?>
+                    <?= $escaper->escapeHtml($virtual
+                        ? __('This refreshes available payment methods and recalculates tax.')
+                        : __('This refreshes available methods and recalculates shipping and tax.')) ?>
+                </p>
+                <?php foreach ($addressFields as $field => $label): ?>
+                    <div class="field required">
+                        <label class="label" for="kramkit-quote-<?= $escaper->escapeHtmlAttr($field) ?>">
+                            <span><?= $escaper->escapeHtml($label) ?></span>
+                        </label>
+                        <div class="control">
+                            <select name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                    id="kramkit-quote-<?= $escaper->escapeHtmlAttr($field) ?>" required>
+                                <option value=""><?= $escaper->escapeHtml(__('Choose a saved address')) ?></option>
+                                <?php foreach ($addresses as $addressId => $addressLabel): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($addressId) ?>"
+                                        <?= (int)$addressId === (int)$choices[$field] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($addressLabel) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (isset($addresses[$choices[$field]])): ?>
+                                <p class="kramkit-quote__review-address">
+                                    <?= $escaper->escapeHtml(__('Reviewed address: %1', $addresses[$choices[$field]])) ?>
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+                <p>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('customer/address/new', ['_secure' => true])) ?>">
+                        <?= $escaper->escapeHtml(__('Add an Address')) ?>
+                    </a>
+                </p>
+                <?php foreach ($methodFields as $field => [$label, $methods]): ?>
+                    <?php if ($methods): ?>
+                        <div class="field required">
+                            <label class="label" for="kramkit-quote-<?= $escaper->escapeHtmlAttr($field) ?>">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                            </label>
+                            <div class="control">
+                                <select name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                        id="kramkit-quote-<?= $escaper->escapeHtmlAttr($field) ?>" required>
+                                    <option value=""><?= $escaper->escapeHtml(__('Choose a method')) ?></option>
+                                    <?php foreach ($methods as $code => $methodLabel): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                            <?= (string)$code === $choices[$field] ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($methodLabel) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <p><?= $escaper->escapeHtml($field === 'shipping_method'
+                            ? __('No shipping methods are currently available.')
+                            : __('No payment methods are currently available.')) ?></p>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+                <?php if ($review['payment_methods']): ?>
+                    <p><?= $escaper->escapeHtml(isset($review['payment_methods']['kramkit_rfq_stripe'])
+                        ? __('For card payments, place the order first and complete payment on Stripe Checkout.')
+                        : __('Use one of the available offline payment methods.')) ?></p>
+                <?php endif; ?>
+                <button type="submit" class="action secondary btn btn-secondary" formnovalidate
+                        aria-describedby="kramkit-quote-update-hint">
+                    <?= $escaper->escapeHtml(__('Update Checkout')) ?>
+                </button>
+            </fieldset>
+
+            <?php if ($review['totals']): ?>
+                <section class="kramkit-quote__subtotal" aria-labelledby="kramkit-quote-checkout-totals">
+                    <h2 id="kramkit-quote-checkout-totals"><?= $escaper->escapeHtml(__('Reviewed Totals')) ?></h2>
+                    <dl class="kramkit-quote__offer-totals">
+                        <?php foreach ($totals as $key => $label): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                <dd><?= $escaper->escapeHtml(isset($review['totals'][$key])
+                                    ? $block->checkoutAmount($review['totals'][$key], $currency)
+                                    : __('Pending')) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                </section>
+            <?php endif; ?>
+
+            <?php if ($canPlace): ?>
+                <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($review['token']) ?>">
+                <?php if ($review['agreements']): ?>
+                    <fieldset class="fieldset kramkit-quote__agreements">
+                        <legend class="legend">
+                            <span><?= $escaper->escapeHtml(__('Checkout Agreements')) ?></span>
+                        </legend>
+                        <?php foreach ($review['agreements'] as $agreementId => $agreement): ?>
+                            <div class="field choice">
+                                <?php if ($agreement['required']): ?>
+                                    <input type="checkbox" name="agreements[]" class="checkbox"
+                                           id="kramkit-quote-agreement-<?= (int)$agreementId ?>"
+                                           value="<?= (int)$agreementId ?>" required>
+                                    <label class="label" for="kramkit-quote-agreement-<?= (int)$agreementId ?>">
+                                        <span><?= $escaper->escapeHtml($agreement['label']) ?></span>
+                                    </label>
+                                <?php else: ?>
+                                    <strong><?= $escaper->escapeHtml($agreement['label']) ?></strong>
+                                <?php endif; ?>
+                                <p class="kramkit-quote__text"><?= $escaper->escapeHtml($agreement['content']) ?></p>
+                            </div>
+                        <?php endforeach; ?>
+                    </fieldset>
+                <?php endif; ?>
+                <p id="kramkit-quote-place-hint">
+                    <?= $escaper->escapeHtml($accepted
+                        ? __('Confirm to place your order at the reviewed total.')
+                        : __('Confirm to accept this offer and place your order at the reviewed total.')) ?>
+                    <?= $escaper->escapeHtml(__('Your regular shopping cart stays as it is.')) ?>
+                </p>
+                <button type="submit" class="action primary btn btn-primary" aria-describedby="kramkit-quote-place-hint"
+                        formaction="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/place', [
+                            '_secure' => true,
+                        ])) ?>">
+                    <?= $escaper->escapeHtml($accepted ? __('Place Order') : __('Accept and Place Order')) ?>
+                </button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+</div>

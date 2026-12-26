@@ -1,0 +1,101 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$request = $block->getParentBlock()->getData('quote_request');
+$currency = $request['currency'];
+?>
+<section aria-labelledby="kramkit-quote-history-heading">
+    <h2 id="kramkit-quote-history-heading"><?= $escaper->escapeHtml(__('Quote history')) ?></h2>
+    <?php $sellerOffers = array_filter($request['history'], static fn($event) =>
+        $event['action'] === 'offer' && $event['actor_type'] === 'seller'); ?>
+    <?php if (count($sellerOffers) >= 2): ?>
+        <p><a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/compare', [
+            'id' => (int)$request['request_id'], '_secure' => true, '_nosid' => true,
+        ])) ?>"><?= $escaper->escapeHtml(__('Compare seller offers')) ?></a></p>
+    <?php endif; ?>
+    <ol class="kramkit-quote__timeline" role="list">
+        <?php foreach ($request['history'] as $event): ?>
+            <li>
+                <div class="kramkit-quote__links">
+                    <strong><?= $escaper->escapeHtml(__(
+                        'Version %1: %2',
+                        $event['version'],
+                        $block->actionLabel($event['action'])
+                    )) ?></strong>
+                    <span>
+                        <?= $escaper->escapeHtml($event['actor_type'] === 'buyer' ? __('Buyer') : __('Seller')) ?>
+                    </span>
+                    <time datetime="<?= $escaper->escapeHtmlAttr($block->dateTimeAttribute($event['created_at'])) ?>">
+                        <?= $escaper->escapeHtml($block->utcDate($event['created_at'])) ?>
+                    </time>
+                </div>
+                <?php if ($event['message'] !== ''): ?>
+                    <p class="kramkit-quote__text"><?= $escaper->escapeHtml($event['message']) ?></p>
+                <?php endif; ?>
+                <?php if ($event['counter_lines']): ?>
+                <?php $counter = $block->getParentBlock()->getChildBlock('counter_history'); ?>
+                <?= $counter->setData('feedback', $event['counter_lines'])->toHtml() /* @noEscape */ ?>
+                <?php endif; ?>
+                <?php if ($event['subtotal'] !== null): ?>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Offered subtotal excluding tax and shipping: %1',
+                        $block->amount((string)$event['subtotal'], $currency)
+                    )) ?></p>
+                <?php endif; ?>
+                <?php if ($event['expires_at'] !== null): ?>
+                    <p>
+                        <?= $escaper->escapeHtml(__('Offer expiration:')) ?>
+                        <time datetime="<?= $escaper->escapeHtmlAttr(
+                            $block->dateTimeAttribute($event['expires_at'])
+                        ) ?>">
+                            <?= $escaper->escapeHtml($block->utcDate($event['expires_at'])) ?>
+                        </time>
+                    </p>
+                <?php endif; ?>
+                <?php if ($event['prices']): ?>
+                    <?php if ($event['action'] === 'offer' && $event['actor_type'] === 'seller'): ?>
+                        <?php $proposalParams = [
+                            'id' => (int)$request['request_id'],
+                            'version' => (int)$event['version'],
+                            '_secure' => true,
+                            '_nosid' => true,
+                        ]; ?>
+                        <p class="kramkit-quote__links">
+                            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                                'requestquote/request/printoffer',
+                                $proposalParams + ['format' => 'pdf']
+                            )) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                'Download Proposal PDF, Version %1',
+                                $event['version']
+                            )) ?>"><?= $escaper->escapeHtml(__('Download Proposal PDF')) ?></a>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                                'requestquote/request/printoffer',
+                                $proposalParams
+                            )) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                'Open Printable Proposal, Version %1',
+                                $event['version']
+                            )) ?>"><?= $escaper->escapeHtml(__('Open Printable Proposal')) ?></a>
+                        </p>
+                    <?php endif; ?>
+                    <details>
+                        <summary><?= $escaper->escapeHtml(__('View offered unit prices')) ?></summary>
+                        <ul>
+                            <?php foreach ($request['items'] as $item): ?>
+                                <?php if (isset($event['prices'][$item['item_id']])): ?>
+                                    <li>
+                                        <?= $escaper->escapeHtml(__(
+                                            '%1 (SKU: %2): %3',
+                                            $item['name'],
+                                            $item['sku'],
+                                            $block->amount((string)$event['prices'][$item['item_id']], $currency)
+                                        )) ?>
+                                    </li>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+</section>

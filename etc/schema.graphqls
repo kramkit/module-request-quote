@@ -1,0 +1,112 @@
+type Query {
+    kramkitQuoteRequests(page: Int): KramKitQuoteRequestPage
+        @resolver(class: "KramKit\\RequestQuote\\Model\\Resolver\\BuyerQuotes")
+        @cache(cacheable: false)
+        @doc(description: "List the authenticated customer's quote requests in the current store view.")
+
+    kramkitQuoteRequest(request_id: Int!): KramKitQuoteRequest
+        @resolver(class: "KramKit\\RequestQuote\\Model\\Resolver\\BuyerQuotes")
+        @cache(cacheable: false)
+        @doc(description: "Read a quote request in the authenticated customer's account and current store view.")
+
+    kramkitQuoteCartPreview: KramKitQuoteCartPreview
+        @resolver(class: "KramKit\\RequestQuote\\Model\\Resolver\\BuyerQuotes")
+        @cache(cacheable: false)
+        @doc(description: "Preview the authenticated customer's current Magento cart for a quote request.")
+}
+
+type Mutation {
+    kramkitSubmitQuoteRequest(input: KramKitQuoteSubmissionInput!): KramKitQuoteRequest
+        @resolver(class: "KramKit\\RequestQuote\\Model\\Resolver\\BuyerQuotes")
+        @doc(description: "Submit the current cart after reviewing its quote preview.")
+
+    kramkitRespondToQuoteRequest(input: KramKitQuoteResponseInput!): KramKitQuoteRequest
+        @resolver(class: "KramKit\\RequestQuote\\Model\\Resolver\\BuyerQuotes")
+        @doc(description: "Counter, decline or cancel the current revision of a quote request.")
+}
+
+input KramKitQuoteSubmissionInput {
+    fingerprint: String!
+    idempotency_key: String!
+    message: String
+}
+
+input KramKitQuoteResponseInput {
+    request_id: Int!
+    version: Int!
+    action: KramKitQuoteResponseAction!
+    message: String
+    counter_lines: [KramKitQuoteCounterLineInput!]
+}
+
+input KramKitQuoteCounterLineInput {
+    item_id: Int!
+    unit_price: String
+    note: String
+}
+
+enum KramKitQuoteResponseAction {
+    COUNTER
+    DECLINE
+    CANCEL
+}
+
+type KramKitQuoteRequestPage {
+    items: [KramKitQuoteRequest!]!
+    total: Int!
+    page: Int!
+    page_size: Int!
+}
+
+type KramKitQuoteCartPreview {
+    currency: String!
+    fingerprint: String!
+    items: [KramKitQuoteLine!]!
+}
+
+type KramKitQuoteRequest {
+    request_id: Int!
+    status: String!
+    origin: String!
+    currency: String!
+    version: Int!
+    subtotal: String
+    created_at: String!
+    updated_at: String!
+    expires_at: String
+    items: [KramKitQuoteLine!]!
+        @doc(description: "Request items, available in detail and mutation results.")
+    history: [KramKitQuoteHistoryEntry!]!
+        @doc(description: "Negotiation history, available in detail and mutation results.")
+    available_actions: [KramKitQuoteResponseAction!]!
+        @doc(description: "Valid actions for the current quote revision.")
+}
+
+type KramKitQuoteLine {
+    item_id: Int
+    product_id: Int!
+    sku: String!
+    name: String!
+    options: String!
+    qty: String!
+    unit_price: String
+    row_total: String
+    target_price: String
+    buyer_note: String
+}
+
+type KramKitQuoteHistoryEntry {
+    version: Int!
+    action: String!
+    message: String!
+    created_at: String!
+    subtotal: String
+    expires_at: String
+    counter_lines: [KramKitQuoteCounterLine!]!
+}
+
+type KramKitQuoteCounterLine {
+    item_id: Int!
+    unit_price: String
+    note: String
+}

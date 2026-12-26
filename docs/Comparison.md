@@ -1,0 +1,7 @@
+# Comparing seller offers
+
+A signed-in buyer or verified guest can open **Compare seller offers** from a quote request's history when at least two seller offers exist. The comparison opens the latest two by default. Select two versions and submit the form to compare any other pair. The earlier version is shown first. Select **Changed prices only** to hide lines whose unit price and line total did not change. Clear the checkbox and submit to show all lines again.
+
+Each offer includes its recorded subtotal, status, issue and expiration times, and seller message. The difference is the later subtotal minus the earlier subtotal, shown in the quote currency and as a percentage of the earlier subtotal rounded to the nearest hundredth, with half rounded away from zero. A percentage is unavailable if the earlier subtotal is zero. Prices exclude tax and shipping. Items show the original requested quantity and options, together with each version's unit price and line total. Changed items also show the signed line total change from the earlier offer to the later offer. The return link opens the request and its current offer. Comparing versions leaves the negotiation unchanged.
+
+The comparison uses the same ownership scope and guest verification as the request detail. Each selected seller offer is independently recalculated and checked against its recorded subtotal. Pages containing prices are private and not cacheable. Offer status reflects the request and deadline at the time the comparison is loaded.

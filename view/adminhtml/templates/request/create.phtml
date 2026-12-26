@@ -1,0 +1,114 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$state = $block->getData('state');
+$fields = $state['fields'] ?? [];
+$preview = $state['preview'] ?? null;
+$stores = $block->getData('stores');
+?>
+<form method="post" class="kramkit-compose" autocomplete="off"
+      action="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/request/compose')) ?>">
+    <?= $block->getBlockHtml('formkey') ?>
+    <?php if ($preview): ?>
+        <?php $buyer = $preview['buyer']; ?>
+        <input type="hidden" name="preview_token" value="<?= $escaper->escapeHtmlAttr($state['token']) ?>">
+        <div class="kramkit-compose__review">
+            <section>
+                <h2><?= $escaper->escapeHtml(__('Recipient')) ?></h2>
+                <strong><?= $escaper->escapeHtml(__('%1 • Customer #%2', $buyer['name'], $buyer['customer_id'])) ?></strong>
+                <p><?= $escaper->escapeHtml($buyer['email']) ?></p>
+                <p><?= $escaper->escapeHtml($stores[$preview['store_id']]) ?></p>
+            </section>
+            <section>
+                <h2><?= $escaper->escapeHtml(__('Offer Subtotal')) ?></h2>
+                <strong><?= $escaper->escapeHtml($preview['offer']['subtotal'] . ' ' . $preview['currency']) ?></strong>
+                <p><?= $escaper->escapeHtml(__('Valid for %1 days from publication.', $fields['days'])) ?></p>
+                <p><?= $escaper->escapeHtml(__('Excludes shipping and tax.')) ?></p>
+            </section>
+        </div>
+        <div class="kramkit-compose__scroll">
+            <table class="data-grid">
+                <thead>
+                <tr>
+                    <?php foreach ([__('Product'), __('SKU'), __('Quantity'), __('Unit Price'), __('Total')] as $label): ?>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                    <?php endforeach; ?>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($preview['items'] as $index => $line): ?>
+                    <?php $price = $preview['offer']['items'][$index + 1]; ?>
+                    <tr>
+                        <td><?= $escaper->escapeHtml($line['name']) ?></td>
+                        <td><?= $escaper->escapeHtml($line['sku']) ?></td>
+                        <td><?= $escaper->escapeHtml($line['qty']) ?></td>
+                        <td><?= $escaper->escapeHtml($price['unit_price']) ?></td>
+                        <td><?= $escaper->escapeHtml($price['row_total']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($fields['message'] !== ''): ?>
+            <h2><?= $escaper->escapeHtml(__('Message to Customer')) ?></h2>
+            <p class="kramkit-compose__message"><?= $escaper->escapeHtml($fields['message']) ?></p>
+        <?php endif; ?>
+        <p><?= $escaper->escapeHtml(
+            __('Publishing assigns this offer to you. The customer can review the terms and decide whether to order.')
+        ) ?></p>
+        <div class="kramkit-compose__actions">
+            <button type="submit" name="offer_action" value="edit" class="action-secondary">
+                <?= $escaper->escapeHtml(__('Edit Offer')) ?>
+            </button>
+            <button type="submit" name="offer_action" value="publish" class="action-primary">
+                <?= $escaper->escapeHtml(__('Publish Offer')) ?>
+            </button>
+        </div>
+    <?php else: ?>
+        <input type="hidden" name="offer_action" value="preview">
+        <p><?= $escaper->escapeHtml(
+            __('Prepare an offer for an existing customer. Review the products, prices and recipient before publishing.')
+        ) ?></p>
+        <div class="kramkit-compose__fields">
+            <label>
+                <span><?= $escaper->escapeHtml(__('Store View and Currency')) ?></span>
+                <select class="admin__control-select" name="store_id" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                    <?php foreach ($stores as $id => $label): ?>
+                        <option value="<?= (int)$id ?>" <?= (int)($fields['store_id'] ?? 0) === $id ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Customer Email')) ?></span>
+                <input class="admin__control-text" type="email" name="email" required maxlength="255"
+                       value="<?= $escaper->escapeHtmlAttr($fields['email'] ?? '') ?>">
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Valid for (days)')) ?></span>
+                <input class="admin__control-text" type="number" name="days" required min="1" max="90"
+                       value="<?= $escaper->escapeHtmlAttr($fields['days'] ?? '14') ?>">
+            </label>
+        </div>
+        <label for="kramkit-offer-lines"><?= $escaper->escapeHtml(__('Products and Unit Prices')) ?></label>
+        <p id="kramkit-lines-help"><?= $escaper->escapeHtml(
+            __('Paste up to 100 rows from a spreadsheet. Use SKU, quantity and unit price in the selected currency.')
+        ) ?><br><?= $escaper->escapeHtml(
+            __('Use commas or tabs, a decimal point and one row per SKU. Omit the header.')
+        ) ?></p>
+        <textarea id="kramkit-offer-lines" class="admin__control-textarea" name="lines" required rows="7"
+                  aria-describedby="kramkit-lines-help" maxlength="131072" spellcheck="false"
+                  placeholder="SKU-100, 5, 24.50&#10;SKU-200, 2, 90.00"><?= $escaper->escapeHtml($fields['lines'] ?? '') ?></textarea>
+        <label for="kramkit-offer-message"><?= $escaper->escapeHtml(__('Message to Customer (optional)')) ?></label>
+        <textarea id="kramkit-offer-message" class="admin__control-textarea" rows="3"
+                  name="message" maxlength="2000"><?= $escaper->escapeHtml($fields['message'] ?? '') ?></textarea>
+        <div class="kramkit-compose__actions">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/request/index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Quote Requests')) ?>
+            </a>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Review Offer')) ?></button>
+        </div>
+    <?php endif; ?>
+</form>

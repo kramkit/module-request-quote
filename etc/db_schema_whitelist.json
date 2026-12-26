@@ -1,0 +1,306 @@
+{
+    "kramkit_rfq": {
+        "column": {
+            "request_id": true,
+            "store_id": true,
+            "customer_id": true,
+            "submission_key": true,
+            "submission_hash": true,
+            "currency": true,
+            "status": true,
+            "version": true,
+            "subtotal": true,
+            "expires_at": true,
+            "created_at": true,
+            "updated_at": true,
+            "order_id": true,
+            "order_increment_id": true,
+            "order_version": true,
+            "order_token_hash": true,
+            "origin": true,
+            "guest_id": true,
+            "origin_guest_id": true,
+            "reminder_pending": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_UPDATED_AT": true,
+            "KRAMKIT_RFQ_STATUS_EXPIRES_AT": true,
+            "KRAMKIT_RFQ_UPDATED_AT": true,
+            "KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_CREATED_AT": true,
+            "KRAMKIT_RFQ_CREATED_AT": true,
+            "KRAMKIT_RFQ_ORIGIN_GUEST_ID_STORE_ID_CREATED_AT": true,
+            "KRAMKIT_RFQ_STORE_ID_UPDATED_AT": true,
+            "KRAMKIT_RFQ_STORE_ID_STATUS_UPDATED_AT": true,
+            "KRAMKIT_RFQ_STORE_ID_STATUS_EXPIRES_AT": true,
+            "KRAMKIT_RFQ_STATUS_UPDATED_AT": true,
+            "KRAMKIT_RFQ_STORE_ID_REMINDER_PENDING_STATUS_EXPIRES_AT": true,
+            "KRAMKIT_RFQ_STORE_ID_REMINDER_PENDING_STATUS_UPDATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_SUBMISSION_KEY": true,
+            "KRAMKIT_RFQ_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "KRAMKIT_RFQ_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_RFQ_ORDER_ID": true,
+            "KRAMKIT_RFQ_GUEST_ID_STORE_ID_SUBMISSION_KEY": true,
+            "KRAMKIT_RFQ_GUEST_ID_KRAMKIT_RFQ_GUEST_GUEST_ID": true
+        }
+    },
+    "kramkit_rfq_item": {
+        "column": {
+            "item_id": true,
+            "request_id": true,
+            "product_id": true,
+            "sku": true,
+            "name": true,
+            "options": true,
+            "qty": true,
+            "selection": true,
+            "target_price": true,
+            "buyer_note": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_ITEM_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        }
+    },
+    "kramkit_rfq_event": {
+        "column": {
+            "request_id": true,
+            "version": true,
+            "action": true,
+            "actor_type": true,
+            "actor_id": true,
+            "message": true,
+            "amounts": true,
+            "subtotal": true,
+            "expires_at": true,
+            "created_at": true,
+            "notify_at": true,
+            "notify_attempts": true,
+            "notify_status": true,
+            "counter_lines": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_EVENT_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_EVENT_NOTIFY_STATUS_NOTIFY_AT": true,
+            "KRAMKIT_RFQ_EVENT_CREATED_AT_REQUEST_ID_VERSION": true
+        }
+    },
+    "quote": {
+        "column": {
+            "kramkit_rfq_id": true
+        }
+    },
+    "sales_order": {
+        "column": {
+            "kramkit_rfq_id": true,
+            "kramkit_rfq_version": true
+        },
+        "constraint": {
+            "SALES_ORDER_KRAMKIT_RFQ_ID": true
+        }
+    },
+    "kramkit_rfq_basket": {
+        "column": {
+            "customer_id": true,
+            "store_id": true,
+            "revision": true,
+            "currency": true,
+            "payload": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_BASKET_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "KRAMKIT_RFQ_BASKET_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_rfq_template": {
+        "column": {
+            "template_id": true,
+            "name": true,
+            "customer_id": true,
+            "store_id": true,
+            "revision": true,
+            "currency": true,
+            "payload": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_TEMPLATE_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "KRAMKIT_RFQ_TEMPLATE_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_RFQ_TEMPLATE_CUSTOMER_ID_STORE_ID_NAME": true
+        }
+    },
+    "kramkit_rfq_draft": {
+        "column": {
+            "request_id": true,
+            "request_version": true,
+            "revision": true,
+            "admin_id": true,
+            "updated_at": true,
+            "payload": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_DRAFT_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        }
+    },
+    "kramkit_rfq_handoff": {
+        "column": {
+            "request_id": true,
+            "revision": true,
+            "owner_id": true,
+            "admin_id": true,
+            "updated_at": true,
+            "note": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_HANDOFF_OWNER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_HANDOFF_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true,
+            "KRAMKIT_RFQ_HANDOFF_OWNER_ID_ADMIN_USER_USER_ID": true
+        }
+    },
+    "kramkit_rfq_guest": {
+        "column": {
+            "guest_id": true,
+            "store_id": true,
+            "email": true,
+            "created_at": true,
+            "reminders_enabled": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_GUEST_STORE_ID_EMAIL": true,
+            "KRAMKIT_RFQ_GUEST_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_rfq_guest_challenge": {
+        "column": {
+            "challenge_hash": true,
+            "store_id": true,
+            "email": true,
+            "customer_id": true,
+            "code_hash": true,
+            "attempts": true,
+            "expires_at": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_GUEST_CHALLENGE_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_GUEST_CHALLENGE_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_rfq_guest_rate": {
+        "column": {
+            "bucket_hash": true,
+            "window_start": true,
+            "attempts": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_GUEST_RATE_WINDOW_START": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_rfq_reminder": {
+        "column": {
+            "request_id": true,
+            "version": true,
+            "kind": true,
+            "status": true,
+            "attempts": true,
+            "next_at": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_REMINDER_STATUS_NEXT_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_REMINDER_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        }
+    },
+    "kramkit_rfq_reminder_pref": {
+        "column": {
+            "customer_id": true,
+            "store_id": true,
+            "enabled": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_REMINDER_PREF_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "KRAMKIT_RFQ_REMINDER_PREF_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_rfq_margin_exception": {
+        "column": {
+            "request_id": true,
+            "version": true,
+            "admin_id": true,
+            "reason": true,
+            "created_at": true,
+            "snapshot": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_MARGIN_EXCEPTION_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        }
+    },
+    "kramkit_rfq_payment": {
+        "column": {
+            "order_id": true,
+            "store_id": true,
+            "live": true,
+            "key_hash": true,
+            "reference": true,
+            "session_id": true,
+            "status": true,
+            "created_at": true,
+            "updated_at": true,
+            "next_at": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_PAYMENT_NEXT_AT": true,
+            "KRAMKIT_RFQ_PAYMENT_STATUS_UPDATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_PAYMENT_REFERENCE": true,
+            "KRAMKIT_RFQ_PAYMENT_SESSION_ID": true
+        }
+    },
+    "kramkit_rfq_approval": {
+        "column": {
+            "request_id": true,
+            "request_version": true,
+            "draft_revision": true,
+            "submitted_by": true,
+            "submitted_at": true,
+            "reason": true,
+            "proposal": true,
+            "snapshot": true,
+            "decision": true,
+            "decided_by": true,
+            "decided_at": true,
+            "decision_note": true
+        },
+        "index": {
+            "KRAMKIT_RFQ_APPROVAL_DECISION_SUBMITTED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RFQ_APPROVAL_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID": true
+        }
+    }
+}

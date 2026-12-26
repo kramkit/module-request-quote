@@ -1,0 +1,232 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$report = $block->getData('report');
+$stores = $block->getData('stores');
+$days = $block->getData('days');
+$hasReplyTurns = array_sum(array_column($report['rows'], 'first_turns'))
+    + array_sum(array_column($report['rows'], 'counter_turns')) > 0;
+$columns = [
+    __('Store View'), __('Source'), __('Currency'), __('Requests'), __('Offered'),
+    __('Revised'), __('Orders'), __('Conversion'), __('Ordered Subtotal'),
+];
+$replyColumns = [
+    __('Store View'), __('Source'), __('Currency'), __('Reply Stage'), __('Deadline'),
+    __('Turns'), __('Replied'), __('Avg. Reply Time'), __('On-Time Replies'),
+    __('Waiting'), __('Overdue'), __('Cancelled Without Reply'),
+];
+$outcomeColumns = [
+    __('Store View'), __('Source'), __('Currency'), __('Canceled Orders'), __('Kept Orders'),
+    __('Kept Order Subtotal'), __('Net Paid (incl. tax and shipping)'), __('Open Offer Subtotal'),
+    __('Pending Payments'), __('Payments Requiring Review'),
+];
+$sourceLabel = static fn (string $origin) => match ($origin) {
+    'list' => __('Quote List'),
+    'guest' => __('Guest Cart'),
+    'sales' => __('Sales initiated'),
+    default => __('Cart'),
+};
+$queues = [
+    'waiting' => [__('Waiting for Sales'), __('Waiting Since (UTC)'), 'updated_at'],
+    'expiring' => [__('Offers Expiring Within 48 Hours'), __('Expires (UTC)'), 'expires_at'],
+];
+?>
+<section class="admin__page-section">
+    <div class="admin__page-section-title">
+        <h2 class="title"><?= $escaper->escapeHtml(__('Requests and Orders')) ?></h2>
+    </div>
+    <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Reporting period')) ?>" class="admin__data-grid-toolbar">
+        <?php foreach ($block->getData('windows') as $window): ?>
+            <a class="action-<?= $window === $days ? 'primary' : 'secondary' ?>"
+               aria-current="<?= $window === $days ? 'page' : 'false' ?>"
+               href="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/report/index', ['days' => $window])) ?>">
+                <?= $escaper->escapeHtml(__('Last %1 days', $window)) ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/report/index')) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="days" value="<?= (int)$days ?>">
+        <?php if (isset($report['generated_at'])): ?>
+            <span><?= $escaper->escapeHtml(
+                __('Summary calculated at %1 UTC. The queues below are live.', gmdate('Y-m-d H:i:s', $report['generated_at']))
+            ) ?></span>
+        <?php endif; ?>
+        <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Refresh Summary')) ?></button>
+    </form>
+    <?php if (!empty($report['busy'])): ?>
+        <p role="status"><?= $escaper->escapeHtml(
+            __('Another calculation is in progress. The queues are available below. Refresh the summary shortly.')
+        ) ?></p>
+    <?php endif; ?>
+    <?php if (isset($report['since'])): ?>
+    <p><?= $escaper->escapeHtml(__('Requests created since %1 UTC, grouped by store view, source and currency.', $report['since'])) ?></p>
+    <?php if ($report['rows']): ?>
+        <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Request conversion')) ?>">
+            <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Request conversion')) ?>">
+                <thead><tr>
+                    <?php foreach ($columns as $column): ?>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($report['rows'] as $row): ?>
+                    <tr>
+                        <td><?= $escaper->escapeHtml($stores[$row['store_id']] ?? $row['store_id']) ?></td>
+                        <td><?= $escaper->escapeHtml($sourceLabel($row['origin'])) ?></td>
+                        <td><?= $escaper->escapeHtml($row['currency']) ?></td>
+                        <td><?= (int)$row['requests'] ?></td>
+                        <td><?= (int)$row['offered'] ?></td>
+                        <td><?= (int)$row['revised'] ?></td>
+                        <td><?= (int)$row['orders'] ?></td>
+                        <td><strong><?= $escaper->escapeHtml($row['conversion']) ?></strong></td>
+                        <td><?= $escaper->escapeHtml(__('%1 %2', $row['amount'], $row['currency'])) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p><?= $escaper->escapeHtml(
+            __('Revised counts requests with multiple offers.')
+        ) ?></p>
+        <p><?= $escaper->escapeHtml(
+            __('Conversion is orders divided by requests. Ordered subtotal excludes shipping and tax. It includes orders that were later canceled or refunded.')
+        ) ?></p>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__('No requests in this period.')) ?></p>
+    <?php endif; ?>
+    <?php endif; ?>
+</section>
+
+<?php if ($hasReplyTurns): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <h2 class="title"><?= $escaper->escapeHtml(__('Sales Reply Performance')) ?></h2>
+        </div>
+        <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Sales reply performance')) ?>">
+            <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Sales reply performance')) ?>">
+                <thead><tr>
+                    <?php foreach ($replyColumns as $column): ?>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($report['rows'] as $row): ?>
+                    <?php foreach (['first' => __('First reply'), 'counter' => __('Reply after a counteroffer')]
+                        as $stage => $label): ?>
+                        <?php
+                        $turns = (int)$row[$stage . '_turns'];
+                        if ($turns === 0) {
+                            continue;
+                        }
+                        $replied = (int)($stage === 'first' ? $row['replies'] : $row['counter_replies']);
+                        $minutes = $stage === 'first' ? $row['minutes'] : $row['counter_minutes'];
+                        $onTime = (int)$row[$stage . '_on_time'];
+                        $rate = $replied > 0
+                            ? __('%1 of %2 (%3%)', $onTime, $replied, number_format(100 * $onTime / $replied, 1))
+                            : __('—');
+                        ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($stores[$row['store_id']] ?? $row['store_id']) ?></td>
+                            <td><?= $escaper->escapeHtml($sourceLabel($row['origin'])) ?></td>
+                            <td><?= $escaper->escapeHtml($row['currency']) ?></td>
+                            <th scope="row"><?= $escaper->escapeHtml($label) ?></th>
+                            <td><?= $escaper->escapeHtml(__('%1 h', $row['reply_hours'])) ?></td>
+                            <td><?= (int)$turns ?></td>
+                            <td><?= (int)$replied ?></td>
+                            <td><?= $escaper->escapeHtml($minutes === null
+                                ? __('—') : __('%1 min', number_format((float)$minutes, 1))) ?></td>
+                            <td><?= $escaper->escapeHtml($rate) ?></td>
+                            <td><?= (int)$row[$stage . '_waiting'] ?></td>
+                            <td><?= (int)$row[$stage . '_overdue'] ?></td>
+                            <td><?= (int)$row[$stage . '_cancelled'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p><?= $escaper->escapeHtml(
+            __('A turn starts with a buyer submission or counteroffer. Seller offers and seller declines count as replies. The initial sales offer starts no reply turn.')
+        ) ?></p>
+        <p><?= $escaper->escapeHtml(
+            __('On-time replies are measured among completed replies using the current store-view deadline. Overdue turns are included in Waiting. Buyer cancellations before a reply are counted separately.')
+        ) ?></p>
+    </section>
+<?php endif; ?>
+
+<?php if ($report['rows']): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <h2 class="title"><?= $escaper->escapeHtml(__('Order and Payment Outcomes')) ?></h2>
+        </div>
+        <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Order and payment outcomes')) ?>">
+            <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Order and payment outcomes')) ?>">
+                <thead><tr>
+                    <?php foreach ($outcomeColumns as $column): ?>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($report['rows'] as $row): ?>
+                    <tr>
+                        <td><?= $escaper->escapeHtml($stores[$row['store_id']] ?? $row['store_id']) ?></td>
+                        <td><?= $escaper->escapeHtml($sourceLabel($row['origin'])) ?></td>
+                        <td><?= $escaper->escapeHtml($row['currency']) ?></td>
+                        <td><?= (int)$row['canceled_orders'] ?></td>
+                        <td><?= (int)$row['kept_orders'] ?></td>
+                        <td><?= $escaper->escapeHtml($row['kept_amount']) ?></td>
+                        <td><?= $escaper->escapeHtml($row['net_paid']) ?></td>
+                        <td><?= $escaper->escapeHtml($row['open_offer_value']) ?></td>
+                        <td><?= (int)$row['pending_payments'] ?></td>
+                        <td><?= (int)$row['payment_reviews'] ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p><?= $escaper->escapeHtml(
+            __('Kept orders have a linked Magento order that remains uncanceled. Kept order and open offer subtotals use negotiated prices before shipping and tax.')
+        ) ?></p>
+        <p><?= $escaper->escapeHtml(
+            __('Net paid is the amount Magento records as paid minus refunds for kept orders in the listed currency. Unpaid orders contribute zero.')
+        ) ?></p>
+    </section>
+<?php endif; ?>
+
+<p><?= $escaper->escapeHtml(__('The following queues show up to 20 requests each, across all periods.')) ?></p>
+<?php foreach ($queues as $key => [$title, $timeLabel, $timeField]): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title"><h2 class="title"><?= $escaper->escapeHtml($title) ?></h2></div>
+        <?php if ($report[$key]): ?>
+            <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                     aria-label="<?= $escaper->escapeHtmlAttr($title) ?>">
+                <table class="data-grid" aria-label="<?= $escaper->escapeHtmlAttr($title) ?>">
+                    <thead><tr>
+                        <?php foreach ([__('Request'), __('Store View'), __('Owner'), $timeLabel] as $column): ?>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($report[$key] as $record): ?>
+                        <tr>
+                            <td><a href="<?= $escaper->escapeUrl($block->getUrl(
+                                'kramkit_requestquote/request/view',
+                                ['request_id' => (int)$record['request_id']]
+                            )) ?>"><?= $escaper->escapeHtml(__('Request #%1', $record['request_id'])) ?></a></td>
+                            <td><?= $escaper->escapeHtml($stores[$record['store_id']] ?? $record['store_id']) ?></td>
+                            <td><?= $escaper->escapeHtml($record['owner'] ?? __('Unassigned')) ?></td>
+                            <td><?= $escaper->escapeHtml($record[$timeField]) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('No requests need attention here.')) ?></p>
+        <?php endif; ?>
+    </section>
+<?php endforeach; ?>

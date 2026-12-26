@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_requestquote_payment_recheck" xsi:type="object">KramKit\RequestQuote\Console\Command\HostedPaymentRecheck</item>
+            </argument>
+        </arguments>
+    </type>
+    <preference for="KramKit\RequestQuote\Api\EventFeedInterface" type="KramKit\RequestQuote\Model\Api\EventFeed"/>
+    <preference for="KramKit\RequestQuote\Api\Data\CounterLineInterface" type="KramKit\RequestQuote\Model\Api\CounterLine"/>
+    <preference for="KramKit\RequestQuote\Api\BuyerRequestsInterface" type="KramKit\RequestQuote\Model\Api\BuyerRequests"/>
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="kramkit_requestquote/stripe/secret" xsi:type="string">1</item>
+                <item name="kramkit_requestquote/stripe/webhook" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Model\Guest\Identity">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Model\Guest\Cart">
+        <arguments>
+            <argument name="checkout" xsi:type="object">Magento\Checkout\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Model\Access">
+        <arguments>
+            <argument name="customer" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+            <argument name="admin" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Model\Checkout\Confirmation">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Console\Command\HostedPaymentRecheck">
+        <arguments>
+            <argument name="hosted" xsi:type="object">KramKit\RequestQuote\Model\Payment\Hosted\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\RequestQuote\Model\Admin\SalesOffer">
+        <arguments>
+            <argument name="products" xsi:type="object">KramKit\RequestQuote\Model\Basket\Products\Proxy</argument>
+            <argument name="margin" xsi:type="object">KramKit\RequestQuote\Model\Margin\Guard\Proxy</argument>
+            <argument name="handoff" xsi:type="object">KramKit\RequestQuote\Model\Admin\Handoff\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\SalesRule\Model\Validator">
+        <plugin name="kramkit_requestquote_exclude_cart_rules" type="KramKit\RequestQuote\Plugin\QuoteRules"/>
+    </type>
+    <type name="KramKit\FreeGift\Model\Rewards">
+        <plugin name="kramkit_requestquote_exclude_cart_gifts" type="KramKit\RequestQuote\Plugin\SkipQuoteGifts"/>
+    </type>
+    <type name="Magento\Sales\Model\Order">
+        <plugin name="kramkit_rfq_hosted_order" type="KramKit\RequestQuote\Plugin\HostedOrderGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\ResourceModel\Order">
+        <plugin name="kramkit_rfq_hosted_order_save" type="KramKit\RequestQuote\Plugin\HostedOrderResourceGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Validation\CanInvoice">
+        <plugin name="kramkit_rfq_hosted_invoice" type="KramKit\RequestQuote\Plugin\HostedOrderDocumentGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Validation\CanShip">
+        <plugin name="kramkit_rfq_hosted_shipment" type="KramKit\RequestQuote\Plugin\HostedOrderDocumentGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\InvoiceRepository">
+        <plugin name="kramkit_rfq_hosted_invoice_save" type="KramKit\RequestQuote\Plugin\HostedOrderDocumentGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\ShipmentRepository">
+        <plugin name="kramkit_rfq_hosted_shipment_save" type="KramKit\RequestQuote\Plugin\HostedOrderDocumentGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\AddressRepository">
+        <plugin name="kramkit_rfq_hosted_address_save" type="KramKit\RequestQuote\Plugin\HostedOrderDocumentGuard"/>
+    </type>
+</config>

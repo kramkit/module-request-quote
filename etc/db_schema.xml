@@ -1,0 +1,283 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_rfq" resource="default" engine="innodb" comment="Quote Requests">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" identity="true" comment="Request ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="true" comment="Buyer ID"/>
+        <column xsi:type="int" name="guest_id" unsigned="true" nullable="true" comment="Verified Guest ID"/>
+        <column xsi:type="int" name="origin_guest_id" unsigned="true" nullable="true" comment="Original Guest for Rate Limits"/>
+        <column xsi:type="varchar" name="origin" length="12" nullable="false" default="cart" comment="Submission Source"/>
+        <column xsi:type="varchar" name="submission_key" length="32" nullable="false" comment="Submission Token"/>
+        <column xsi:type="varchar" name="submission_hash" length="64" nullable="false" comment="Submitted Cart and Message Digest"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Quote Currency"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Negotiation State"/>
+        <column xsi:type="boolean" name="reminder_pending" nullable="false" default="1" comment="Revision Awaiting Reminder Evaluation"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false" comment="Current Revision"/>
+        <column xsi:type="decimal" name="subtotal" precision="20" scale="4" nullable="true" comment="Latest Offer Subtotal"/>
+        <column xsi:type="datetime" name="expires_at" nullable="true" comment="Offer Expiration UTC"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Submitted UTC"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Action UTC"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="true" comment="Placed Order ID"/>
+        <column xsi:type="varchar" name="order_increment_id" length="50" nullable="true" comment="Order Number"/>
+        <column xsi:type="int" name="order_version" unsigned="true" nullable="true" comment="Accepted Revision"/>
+        <column xsi:type="varchar" name="order_token_hash" length="64" nullable="true" comment="Confirmed Review Digest"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_GUEST_ID_STORE_ID_SUBMISSION_KEY">
+            <column name="guest_id"/><column name="store_id"/><column name="submission_key"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_GUEST_ID_KRAMKIT_RFQ_GUEST_GUEST_ID"
+                    table="kramkit_rfq" column="guest_id" referenceTable="kramkit_rfq_guest" referenceColumn="guest_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_ORDER_ID"><column name="order_id"/></constraint>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_SUBMISSION_KEY">
+            <column name="customer_id"/><column name="store_id"/><column name="submission_key"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_rfq" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_UPDATED_AT" indexType="btree">
+            <column name="customer_id"/><column name="store_id"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_CUSTOMER_ID_STORE_ID_CREATED_AT" indexType="btree">
+            <column name="customer_id"/><column name="store_id"/><column name="created_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STATUS_EXPIRES_AT" indexType="btree">
+            <column name="status"/><column name="expires_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_ORIGIN_GUEST_ID_STORE_ID_CREATED_AT" indexType="btree">
+            <column name="origin_guest_id"/><column name="store_id"/><column name="created_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_RFQ_STORE_ID_UPDATED_AT" indexType="btree">
+            <column name="store_id"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STORE_ID_REMINDER_PENDING_STATUS_UPDATED_AT" indexType="btree">
+            <column name="store_id"/><column name="reminder_pending"/><column name="status"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STORE_ID_STATUS_UPDATED_AT" indexType="btree">
+            <column name="store_id"/><column name="status"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STORE_ID_REMINDER_PENDING_STATUS_EXPIRES_AT" indexType="btree">
+            <column name="store_id"/><column name="reminder_pending"/><column name="status"/><column name="expires_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STORE_ID_STATUS_EXPIRES_AT" indexType="btree">
+            <column name="store_id"/><column name="status"/><column name="expires_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_STATUS_UPDATED_AT" indexType="btree">
+            <column name="status"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_UPDATED_AT" indexType="btree"><column name="updated_at"/></index>
+    </table>
+    <table name="kramkit_rfq_item" resource="default" engine="innodb" comment="Requested Cart Lines">
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false" identity="true" comment="Request Line ID"/>
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Original Product ID"/>
+        <column xsi:type="varchar" name="sku" length="255" nullable="false" comment="Requested SKU"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="false" comment="Product Name"/>
+        <column xsi:type="text" name="selection" nullable="true" comment="Validated Product Selection"/>
+        <column xsi:type="text" name="options" nullable="false" comment="Selected Options"/>
+        <column xsi:type="decimal" name="target_price" precision="12" scale="4" nullable="true" comment="Buyer Target Unit Price"/>
+        <column xsi:type="text" name="buyer_note" nullable="true" comment="Buyer Line Note"/>
+        <column xsi:type="decimal" name="qty" precision="12" scale="4" nullable="false" comment="Requested Quantity"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="item_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_ITEM_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_item" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_basket" resource="default" engine="innodb" comment="Customer Quote Lists">
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="List Revision"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Target Price Currency"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false" comment="Saved Lines and Message"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Edit UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="customer_id"/><column name="store_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_BASKET_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_rfq_basket" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_BASKET_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq_basket" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_template" resource="default" engine="innodb" comment="Reusable Customer Quote Lists">
+        <column xsi:type="int" name="template_id" unsigned="true" nullable="false" identity="true" comment="Template ID"/>
+        <column xsi:type="varchar" name="name" length="80" nullable="false" comment="List Name"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="List Revision"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Target Price Currency"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false" comment="Saved Lines and Message"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Edit UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="template_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_TEMPLATE_CUSTOMER_ID_STORE_ID_NAME">
+            <column name="customer_id"/><column name="store_id"/><column name="name"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_TEMPLATE_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_rfq_template" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_TEMPLATE_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq_template" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_handoff" resource="default" engine="innodb" comment="Quote Sales Ownership">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Handoff Revision"/>
+        <column xsi:type="int" name="owner_id" unsigned="true" nullable="true" comment="Assigned Administrator"/>
+        <column xsi:type="int" name="admin_id" unsigned="true" nullable="false" comment="Last Editor"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Edit UTC"/>
+        <column xsi:type="text" name="note" nullable="false" comment="Internal Sales Note"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_HANDOFF_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_handoff" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_HANDOFF_OWNER_ID_ADMIN_USER_USER_ID"
+                    table="kramkit_rfq_handoff" column="owner_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="SET NULL"/>
+        <index referenceId="KRAMKIT_RFQ_HANDOFF_OWNER_ID" indexType="btree"><column name="owner_id"/></index>
+    </table>
+    <table name="kramkit_rfq_draft" resource="default" engine="innodb" comment="Shared Sales Proposal Drafts">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request ID"/>
+        <column xsi:type="int" name="request_version" unsigned="true" nullable="false" comment="Request Revision"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Draft Revision"/>
+        <column xsi:type="int" name="admin_id" unsigned="true" nullable="false" comment="Last Editor"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Edit UTC"/>
+        <column xsi:type="text" name="payload" nullable="false" comment="Draft Proposal"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_DRAFT_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_draft" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_event" resource="default" engine="innodb" comment="Quote Negotiation History">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request ID"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false" comment="Revision"/>
+        <column xsi:type="varchar" name="action" length="16" nullable="false" comment="Action Taken"/>
+        <column xsi:type="varchar" name="actor_type" length="8" nullable="false" comment="Buyer or Seller"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Actor ID"/>
+        <column xsi:type="text" name="message" nullable="false" comment="Shared Message"/>
+        <column xsi:type="mediumtext" name="counter_lines" nullable="true" comment="Buyer Counteroffer Items"/>
+        <column xsi:type="text" name="amounts" nullable="false" comment="Offer Unit Prices and Rounded Line Amounts"/>
+        <column xsi:type="decimal" name="subtotal" precision="20" scale="4" nullable="true" comment="Offered Subtotal"/>
+        <column xsi:type="datetime" name="expires_at" nullable="true" comment="Offer Expiration UTC"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Action UTC"/>
+        <column xsi:type="datetime" name="notify_at" nullable="true" comment="Next Notification Attempt UTC"/>
+        <column xsi:type="smallint" name="notify_attempts" unsigned="true" nullable="false" default="0" comment="Notification Attempts"/>
+        <column xsi:type="varchar" name="notify_status" length="12" nullable="false" default="off" comment="Notification State"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/><column name="version"/></constraint>
+        <index referenceId="KRAMKIT_RFQ_EVENT_CREATED_AT_REQUEST_ID_VERSION" indexType="btree">
+            <column name="created_at"/><column name="request_id"/><column name="version"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_EVENT_NOTIFY_STATUS_NOTIFY_AT" indexType="btree">
+            <column name="notify_status"/><column name="notify_at"/>
+        </index>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_EVENT_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_event" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_guest" resource="default" engine="innodb" comment="Verified Quote Guests">
+        <column xsi:type="int" name="guest_id" unsigned="true" nullable="false" identity="true" comment="Guest Id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="varchar" name="email" length="254" nullable="false" comment="Email"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="boolean" name="reminders_enabled" nullable="false" default="1" comment="Reminders Enabled"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="guest_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_GUEST_STORE_ID_EMAIL"><column name="store_id"/><column name="email"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_GUEST_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq_guest" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_guest_challenge" resource="default" engine="innodb" comment="Guest Verification Challenges">
+        <column xsi:type="varchar" name="challenge_hash" length="64" nullable="false" comment="Challenge Hash"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="varchar" name="email" length="254" nullable="false" comment="Email"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" default="0" comment="Customer Id"/>
+        <column xsi:type="varchar" name="code_hash" length="64" nullable="false" comment="Code Hash"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts"/>
+        <column xsi:type="int" name="expires_at" unsigned="true" nullable="false" comment="Expires At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="challenge_hash"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_GUEST_CHALLENGE_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq_guest_challenge" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_RFQ_GUEST_CHALLENGE_EXPIRES_AT" indexType="btree"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_rfq_guest_rate" resource="default" engine="innodb" comment="Guest Verification Throttles">
+        <column xsi:type="varchar" name="bucket_hash" length="64" nullable="false" comment="Bucket Hash"/>
+        <column xsi:type="int" name="window_start" unsigned="true" nullable="false" comment="Window Start"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" comment="Attempts"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="bucket_hash"/></constraint>
+        <index referenceId="KRAMKIT_RFQ_GUEST_RATE_WINDOW_START" indexType="btree"><column name="window_start"/></index>
+    </table>
+    <table name="kramkit_rfq_reminder" resource="default" engine="innodb" comment="Quote Reminder Attempts">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request Id"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false" comment="Version"/>
+        <column xsi:type="varchar" name="kind" length="12" nullable="false" comment="Kind"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" comment="Status"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts"/>
+        <column xsi:type="datetime" name="next_at" nullable="true" comment="Next At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/><column name="version"/><column name="kind"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_REMINDER_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_reminder" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_RFQ_REMINDER_STATUS_NEXT_AT" indexType="btree"><column name="status"/><column name="next_at"/></index>
+    </table>
+    <table name="kramkit_rfq_reminder_pref" resource="default" engine="innodb" comment="Customer Reminder Preferences">
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer Id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="boolean" name="enabled" nullable="false" default="1" comment="Enabled"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="customer_id"/><column name="store_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_REMINDER_PREF_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_rfq_reminder_pref" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_REMINDER_PREF_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_rfq_reminder_pref" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_approval" resource="default" engine="innodb" comment="Private Quote Margin Reviews">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request Id"/>
+        <column xsi:type="int" name="request_version" unsigned="true" nullable="false" comment="Request Version"/>
+        <column xsi:type="int" name="draft_revision" unsigned="true" nullable="false" comment="Staff Draft Revision"/>
+        <column xsi:type="int" name="submitted_by" unsigned="true" nullable="false" comment="Submitting Admin Id"/>
+        <column xsi:type="datetime" name="submitted_at" nullable="false" comment="Submission Time"/>
+        <column xsi:type="text" name="reason" nullable="false" comment="Private Exception Reason"/>
+        <column xsi:type="text" name="proposal" nullable="false" comment="Submitted Proposal"/>
+        <column xsi:type="text" name="snapshot" nullable="false" comment="Margin at Submission"/>
+        <column xsi:type="varchar" name="decision" length="12" nullable="false" default="pending" comment="Review Decision"/>
+        <column xsi:type="int" name="decided_by" unsigned="true" nullable="true" comment="Reviewing Admin Id"/>
+        <column xsi:type="datetime" name="decided_at" nullable="true" comment="Decision Time"/>
+        <column xsi:type="text" name="decision_note" nullable="true" comment="Private Review Note"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="request_id"/><column name="request_version"/><column name="draft_revision"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_APPROVAL_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_approval" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_RFQ_APPROVAL_DECISION_SUBMITTED_AT" indexType="btree">
+            <column name="decision"/><column name="submitted_at"/>
+        </index>
+    </table>
+    <table name="kramkit_rfq_margin_exception" resource="default" engine="innodb" comment="Approved Margin Exceptions">
+        <column xsi:type="int" name="request_id" unsigned="true" nullable="false" comment="Request Id"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false" comment="Version"/>
+        <column xsi:type="int" name="admin_id" unsigned="true" nullable="false" comment="Admin Id"/>
+        <column xsi:type="text" name="reason" nullable="false" comment="Reason"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="text" name="snapshot" nullable="false" comment="Snapshot"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="request_id"/><column name="version"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_RFQ_MARGIN_EXCEPTION_REQUEST_ID_KRAMKIT_RFQ_REQUEST_ID"
+                    table="kramkit_rfq_margin_exception" column="request_id" referenceTable="kramkit_rfq" referenceColumn="request_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_rfq_payment" resource="default" engine="innodb" comment="Hosted Payment Sessions">
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order Id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="boolean" name="live" nullable="false" comment="Live Stripe Mode"/>
+        <column xsi:type="varchar" name="key_hash" length="64" nullable="false" comment="Gateway Credential Fingerprint"/>
+        <column xsi:type="varchar" name="reference" length="64" nullable="false" comment="Reference"/>
+        <column xsi:type="varchar" name="session_id" length="255" nullable="true" comment="Session Id"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Status"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Updated At"/>
+        <column xsi:type="datetime" name="next_at" nullable="true" comment="Next At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="order_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_PAYMENT_REFERENCE"><column name="reference"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_RFQ_PAYMENT_SESSION_ID"><column name="session_id"/></constraint>
+        <index referenceId="KRAMKIT_RFQ_PAYMENT_STATUS_UPDATED_AT" indexType="btree">
+            <column name="status"/><column name="updated_at"/>
+        </index>
+        <index referenceId="KRAMKIT_RFQ_PAYMENT_NEXT_AT" indexType="btree"><column name="next_at"/></index>
+    </table>
+    <table name="quote" resource="checkout" engine="innodb">
+        <column xsi:type="int" name="kramkit_rfq_id" unsigned="true" nullable="true" comment="Originating Quote Request"/>
+    </table>
+    <table name="sales_order" resource="sales" engine="innodb">
+        <column xsi:type="int" name="kramkit_rfq_id" unsigned="true" nullable="true" comment="Originating Quote Request"/>
+        <column xsi:type="int" name="kramkit_rfq_version" unsigned="true" nullable="true" comment="Accepted Quote Revision"/>
+        <constraint xsi:type="unique" referenceId="SALES_ORDER_KRAMKIT_RFQ_ID">
+            <column name="kramkit_rfq_id"/>
+        </constraint>
+    </table>
+</schema>

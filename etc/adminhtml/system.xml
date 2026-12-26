@@ -1,0 +1,150 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_requestquote" translate="label" sortOrder="940" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Request a Quote</label>
+            <tab>sales</tab>
+            <resource>KramKit_RequestQuote::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Quote Negotiation</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Quote Requests</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Signed-in buyers can request offers from their cart or a saved quote list. Manage requests under Sales → Quote Requests.</comment>
+                </field>
+                <field id="listing" translate="label comment" type="select" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show Quote Actions on Product Listings</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Turn off to hide quote actions on category and search cards. Product pages and the shopping cart keep their quote actions. Refresh the full page cache after changing this setting.</comment>
+                </field>
+                <field id="guest" translate="label comment" type="select" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow Verified Guest Requests</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Guests verify their email before requesting or viewing offers. Claim requests in a matching account before ordering.</comment>
+                </field>
+                <field id="sales_enabled" translate="label comment" type="select" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow Sales to Initiate Offers</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Authorized staff can publish offers to existing customer accounts. The daily limit applies separately to sales offers per buyer.</comment>
+                </field>
+                <field id="checkout" translate="label comment" type="select" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Convert Offers to Orders</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Buyers confirm shipping, tax and an available payment method before placing a separate order. Requires base currency and tax-exclusive product prices. Disable to record agreements for manual follow-up.</comment>
+                </field>
+                <field id="notifications" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Email Updates</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Use Magento cron to notify the other party of new activity. Set the Sales Representative address in Store Email Addresses before enabling this option.</comment>
+                </field>
+                <field id="event_feed" translate="label comment" type="select" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow Quote Event Export via REST</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Allow integrations with Read Quote Events via REST permission to read negotiation events and order references for this store view. Messages, item notes, costs and contact details stay private.</comment>
+                </field>
+                <field id="daily_limit" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Requests per Buyer in 24 Hours</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-1000</validate>
+                    <comment>Set a limit between 1 and 1,000 for this store view. The default is 20. Existing negotiations can continue.</comment>
+                </field>
+                <field id="report_ttl" translate="label comment" type="text" sortOrder="35" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Performance Report Cache Lifetime (seconds)</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-0-900</validate>
+                    <comment>Share summary figures for up to 900 seconds. The default is 120. Enter 0 for live totals. Work queues and order checks always use current data.</comment>
+                </field>
+                <field id="customer_groups" translate="label comment" type="multiselect" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Eligible Customer Groups</label>
+                    <source_model>KramKit\RequestQuote\Model\Config\Groups</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Leave empty for all buyers. Select NOT LOGGED IN to include verified guests when restricted. Restrictions apply to requests and order conversion.</comment>
+                </field>
+                <field id="categories" translate="label comment" type="multiselect" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Eligible Categories</label>
+                    <source_model>KramKit\RequestQuote\Model\Config\Categories</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Leave empty for all products. Each visible product must be assigned directly to a selected category. Select subcategories individually.</comment>
+                </field>
+            </group>
+            <group id="reminders" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Automatic Reminders</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Reminders</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Use cron for buyer expiry reminders and overdue sales replies. Configure sender addresses first.</comment>
+                </field>
+                <field id="buyer_hours" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Hours Before Offer Expiry</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-720</validate>
+                    <comment>Remind buyers once per offer. Enter 1 to 720 hours.</comment>
+                </field>
+                <field id="sales_hours" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Hours Waiting for Sales</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-720</validate>
+                    <comment>Remind sales once per unanswered request revision. Enter 1 to 720 hours.</comment>
+                </field>
+            </group>
+            <group id="margin" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Gross Margin Control</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Check Gross Margin</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Require reliable product costs and base currency when publishing. Assign margin permissions in User Roles.</comment>
+                </field>
+                <field id="minimum" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minimum Gross Margin (%)</label>
+                    <validate>required-entry validate-number validate-number-range number-range-0-100</validate>
+                    <comment>Apply the floor to every line and the offer total. Use a decimal point and up to four decimal places.</comment>
+                </field>
+                <field id="independent_approval" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Require a Second Person for Margin Exceptions</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>With margin checks on, staff can submit a private exception. A different administrator with Publish Gross Margin Exceptions must approve the exact proposal before sending it.</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+            <group id="stripe" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Stripe Checkout for Quote Orders</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Hosted Card Payments</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Use a dedicated Stripe account or separate webhook endpoint. Configure the keys and webhook before enabling.</comment>
+                </field>
+                <field id="test" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Test Mode</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Use a test key for evaluation. Changing accounts can prevent reconciliation of pending orders.</comment>
+                </field>
+                <field id="secret" translate="label comment" type="obscure" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Stripe Secret Key</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>Use the secret key for the selected mode. Keep it out of source control.</comment>
+                </field>
+                <field id="webhook" translate="label comment" type="obscure" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Webhook Signing Secret</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>Send checkout.session.completed and checkout.session.expired to the store URL followed by requestquote/payment/webhook/.</comment>
+                </field>
+            </group>
+            <group id="sales_reply" translate="label comment" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Sales Reply Templates</label>
+                <comment>Set up to three reusable plain-text messages for offer previews. The first line identifies the template in the offer form. Each message can have up to 2,000 characters.</comment>
+                <field id="template_1" translate="label" type="textarea" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reply Template 1</label>
+                    <validate>validate-length maximum-length-2000</validate>
+                    <backend_model>KramKit\RequestQuote\Model\Config\ReplyTemplate</backend_model>
+                </field>
+                <field id="template_2" translate="label" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reply Template 2</label>
+                    <validate>validate-length maximum-length-2000</validate>
+                    <backend_model>KramKit\RequestQuote\Model\Config\ReplyTemplate</backend_model>
+                </field>
+                <field id="template_3" translate="label" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reply Template 3</label>
+                    <validate>validate-length maximum-length-2000</validate>
+                    <backend_model>KramKit\RequestQuote\Model\Config\ReplyTemplate</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

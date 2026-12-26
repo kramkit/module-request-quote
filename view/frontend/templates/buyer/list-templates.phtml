@@ -1,0 +1,56 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$parent = $block->getParentBlock();
+$basket = $parent->getData('basket');
+$templates = $parent->getData('list_templates');
+$url = $block->getUrl('requestquote/request/template', ['_secure' => true]);
+?>
+<section aria-labelledby="quote-list-templates">
+    <h2 id="quote-list-templates"><?= $escaper->escapeHtml(__('Saved quote list templates')) ?></h2>
+    <?php if ($basket['items']): ?>
+        <p><?= $escaper->escapeHtml(__('Save changes to your active list before adding template items.')) ?></p>
+    <?php endif; ?>
+    <div class="kramkit-quote-list__sources">
+        <?php foreach ($templates as $template): ?>
+            <?php
+            $id = (int)$template['template_id'];
+            $prefix = 'quote-list-template-' . $id;
+            ?>
+            <article class="kramkit-quote-list__panel" aria-labelledby="<?= $prefix /* @noEscape */ ?>">
+                <h3 id="<?= $prefix /* @noEscape */ ?>" class="kramkit-quote__text">
+                    <?= $escaper->escapeHtml($template['name']) ?>
+                </h3>
+                <p><?= $escaper->escapeHtml(__('Target currency: %1', $template['currency'])) ?></p>
+                <p>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/templateview', [
+                        'id' => $id,
+                        '_secure' => true,
+                    ])) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Review Template %1', $template['name'])) ?>">
+                        <?= $escaper->escapeHtml(__('Review Template')) ?>
+                    </a>
+                </p>
+                <details>
+                    <summary><?= $escaper->escapeHtml(__('Delete template')) ?></summary>
+                    <form action="<?= $escaper->escapeUrl($url) ?>" method="post">
+                        <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                        <input type="hidden" name="template_action" value="delete">
+                        <input type="hidden" name="template_id" value="<?= $id /* @noEscape */ ?>">
+                        <input type="hidden" name="template_revision"
+                               value="<?= $escaper->escapeHtmlAttr($template['revision']) ?>">
+                        <div class="field choice">
+                            <input type="checkbox" id="<?= $prefix /* @noEscape */ ?>-delete"
+                                   name="confirm_delete" value="1" required>
+                            <label for="<?= $prefix /* @noEscape */ ?>-delete">
+                                <?= $escaper->escapeHtml(__('Permanently delete %1', $template['name'])) ?>
+                            </label>
+                        </div>
+                        <button type="submit" class="action secondary btn btn-secondary">
+                            <?= $escaper->escapeHtml(__('Delete Template')) ?>
+                        </button>
+                    </form>
+                </details>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_requestquote_send_notifications" instance="KramKit\RequestQuote\Cron\SendNotifications"
+             method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_requestquote_send_reminders" instance="KramKit\RequestQuote\Cron\Reminder\Send" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_rfq_guest_verification_cleanup" instance="KramKit\RequestQuote\Model\Guest\Challenge" method="cleanup">
+            <schedule>3-58/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_rfq_reconcile_payments" instance="KramKit\RequestQuote\Cron\ReconcilePayments" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+    </group>
+</config>

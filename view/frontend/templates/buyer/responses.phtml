@@ -1,0 +1,91 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$request = $block->getParentBlock()->getData('quote_request');
+$draft = $block->getParentBlock()->getData('counter_draft');
+$actions = $block->buyerActions($request['status']);
+$checkoutEnabled = (bool)($request['checkout_enabled'] ?? false);
+$canCheckout = $checkoutEnabled && in_array($request['status'], ['offered', 'accepted'], true)
+    && $request['expires_at'] > gmdate('Y-m-d H:i:s');
+if (!$actions && !$canCheckout) {
+    return;
+}
+$canAccept = !$checkoutEnabled && in_array('accept', $actions, true);
+$canCounter = in_array('counter', $actions, true);
+$canDecline = in_array('decline', $actions, true);
+$canCancel = in_array('cancel', $actions, true);
+$actionUrl = $block->getUrl('requestquote/request/respond', ['_secure' => true]);
+?>
+<section aria-labelledby="kramkit-quote-responses-heading">
+    <h2 id="kramkit-quote-responses-heading">
+        <?= $escaper->escapeHtml($canCheckout ? __('Quote actions') : __('Respond to this quote request')) ?>
+    </h2>
+    <?php if ($canCheckout): ?>
+        <p id="kramkit-quote-checkout-hint">
+            <?= $escaper->escapeHtml(__('Review payment, shipping and tax before confirming your order.')) ?>
+            <?= $escaper->escapeHtml(__('Your regular shopping cart stays as it is.')) ?>
+        </p>
+        <p class="kramkit-quote__review-action">
+            <a class="action primary btn btn-primary" aria-describedby="kramkit-quote-checkout-hint"
+               href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/checkout', [
+                   'id' => (int)$request['request_id'],
+                   'version' => (int)$request['version'],
+                   '_secure' => true,
+               ])) ?>"><?= $escaper->escapeHtml(__('Review & Order')) ?></a>
+        </p>
+    <?php endif; ?>
+    <?php if ($canAccept || $canDecline || $canCancel): ?>
+        <form method="post" class="kramkit-quote__response" action="<?= $escaper->escapeUrl($actionUrl) ?>">
+            <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+            <input type="hidden" name="id" value="<?= $escaper->escapeHtmlAttr($request['request_id']) ?>">
+            <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($request['version']) ?>">
+            <?php if ($canAccept): ?>
+                <p id="kramkit-quote-accept-hint">
+                    <?= $escaper->escapeHtml(__('Accepting records your agreement only.')) ?>
+                    <?= $escaper->escapeHtml(__('The seller arranges checkout and ordering manually.')) ?>
+                    <?= $escaper->escapeHtml(__('Your cart stays as it is.')) ?>
+                </p>
+            <?php endif; ?>
+            <div class="kramkit-quote__links">
+                <?php if ($canAccept): ?>
+                    <button type="submit" name="quote_action" value="accept" class="action primary btn btn-primary"
+                            aria-describedby="kramkit-quote-accept-hint">
+                        <?= $escaper->escapeHtml(__('Accept Offer')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if ($canDecline): ?>
+                    <button type="submit" name="quote_action" value="decline" class="action secondary btn btn-secondary">
+                        <?= $escaper->escapeHtml(__('Decline Offer')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if ($canCancel): ?>
+                    <button type="submit" name="quote_action" value="cancel" class="action secondary btn btn-secondary">
+                        <?= $escaper->escapeHtml(__('Cancel Request')) ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($canCounter): ?>
+        <form method="post" class="kramkit-quote__response" action="<?= $escaper->escapeUrl($actionUrl) ?>">
+            <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+            <input type="hidden" name="id" value="<?= $escaper->escapeHtmlAttr($request['request_id']) ?>">
+            <input type="hidden" name="version" value="<?= $escaper->escapeHtmlAttr($request['version']) ?>">
+            <input type="hidden" name="quote_action" value="counter">
+            <?= $block->getParentBlock()->getChildHtml('counter_lines') /* @noEscape */ ?>
+            <label for="kramkit-quote-counter">
+                <?= $escaper->escapeHtml(__('Counteroffer message')) ?>
+            </label>
+            <textarea id="kramkit-quote-counter" name="message" rows="4" maxlength="2000"
+                      aria-describedby="kramkit-quote-counter-hint"><?= $escaper->escapeHtml($draft['message'] ?? '') ?></textarea>
+            <p id="kramkit-quote-counter-hint">
+                <?= $escaper->escapeHtml(__('Enter a message or add a price or note to at least one item.')) ?>
+                <?= $escaper->escapeHtml(__('Up to 2,000 characters.')) ?>
+            </p>
+            <button type="submit" class="action secondary btn btn-secondary">
+                <?= $escaper->escapeHtml(__('Send Counteroffer')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+</section>

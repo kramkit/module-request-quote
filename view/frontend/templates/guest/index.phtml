@@ -1,0 +1,138 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Guest\Portal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="kramkit-quote">
+    <?php if (!$block->getData('verified')): ?>
+        <?php $claim = (bool)$block->getData('claim'); ?>
+        <section aria-labelledby="kramkit-guest-code-heading">
+            <h2 id="kramkit-guest-code-heading">
+                <?= $escaper->escapeHtml($claim ? __('Claim guest requests') : __('Verify your email')) ?>
+            </h2>
+            <p><?= $escaper->escapeHtml($claim
+                ? __('Verify your account email to move all matching guest requests in this store to your account.')
+                : __('Verify your email to request a quote from your cart or open your existing guest requests.')) ?></p>
+            <?php if ($claim): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    'If you turned off guest reminders, claiming requests also turns them off for your account in this store.'
+                )) ?></p>
+            <?php endif; ?>
+            <form method="post" class="kramkit-quote__response"
+                  action="<?= $escaper->escapeUrl($block->portalUrl('send')) ?>">
+                <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                <?php if (!$claim): ?>
+                    <label for="kramkit-guest-email"><?= $escaper->escapeHtml(__('Email address')) ?></label>
+                    <input id="kramkit-guest-email" name="email" type="email" maxlength="254"
+                           autocomplete="email" required>
+                <?php endif; ?>
+                <button type="submit" class="action secondary btn btn-secondary">
+                    <?= $escaper->escapeHtml($claim ? __('Send Code to Account Email') : __('Send Verification Code')) ?>
+                </button>
+            </form>
+            <form method="post" class="kramkit-quote__response"
+                  action="<?= $escaper->escapeUrl($block->portalUrl('verify')) ?>">
+                <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                <input type="hidden" name="challenge"
+                       value="<?= $escaper->escapeHtmlAttr((string)$block->getData('challenge')) ?>">
+                <label for="kramkit-guest-code"><?= $escaper->escapeHtml(__('Verification code')) ?></label>
+                <input id="kramkit-guest-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="8" minlength="8" pattern="[0-9]{8}" aria-describedby="kramkit-guest-code-hint" required>
+                <p id="kramkit-guest-code-hint">
+                    <?= $escaper->escapeHtml(__('Enter the eight digits from your latest email within 10 minutes.')) ?>
+                </p>
+                <button type="submit" class="action primary btn btn-primary">
+                    <?= $escaper->escapeHtml($claim ? __('Verify and Claim Requests') : __('Verify Email')) ?>
+                </button>
+            </form>
+        </section>
+        <p class="kramkit-quote__links">
+            <?php if ($claim): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl(
+                    'requestquote/request/index',
+                    ['_secure' => true, '_nosid' => true]
+                )) ?>"><?= $escaper->escapeHtml(__('My Quote Requests')) ?></a>
+            <?php else: ?>
+                <a href="<?= $escaper->escapeUrl($block->signInUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('Sign In to Claim Guest Requests')) ?>
+                </a>
+            <?php endif; ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart', ['_secure' => true, '_nosid' => true])) ?>">
+                <?= $escaper->escapeHtml(__('Back to Cart')) ?>
+            </a>
+        </p>
+    <?php else: ?>
+        <div class="kramkit-quote__links">
+            <a class="action primary btn btn-primary" href="<?= $escaper->escapeUrl($block->portalUrl('create')) ?>">
+                <?= $escaper->escapeHtml(__('Request a Quote From Your Cart')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->signInUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Sign In to Claim Guest Requests')) ?>
+            </a>
+            <form method="post" action="<?= $escaper->escapeUrl($block->portalUrl('signout')) ?>">
+                <?= $block->getBlockHtml('formkey') /* @noEscape */ ?>
+                <button type="submit" class="action secondary btn btn-secondary">
+                    <?= $escaper->escapeHtml(__('Sign Out of Guest Requests')) ?>
+                </button>
+            </form>
+        </div>
+        <?php $requests = $block->getData('requests'); ?>
+        <?php if ($requests): ?>
+            <div class="kramkit-quote__table" role="region"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Guest quote requests')) ?>" tabindex="0">
+                <table class="data table kramkit-quote__responsive">
+                    <thead>
+                    <tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Request')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Last updated (UTC)')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($requests as $request): ?>
+                        <tr>
+                            <th scope="row">
+                                <a href="<?= $escaper->escapeUrl(
+                                    $block->portalUrl('view', ['id' => (int)$request['request_id']])
+                                ) ?>"><?= $escaper->escapeHtml(__('Request #%1', $request['request_id'])) ?></a>
+                            </th>
+                            <td>
+                                <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                    <?= $escaper->escapeHtml(__('Status')) ?>
+                                </span>
+                                <?= $escaper->escapeHtml($block->statusLabel($request['status'])) ?>
+                            </td>
+                            <td>
+                                <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                    <?= $escaper->escapeHtml(__('Last updated (UTC)')) ?>
+                                </span>
+                                <time datetime="<?= $escaper->escapeHtmlAttr(
+                                    $block->dateTimeAttribute($request['updated_at'])
+                                ) ?>"><?= $escaper->escapeHtml($request['updated_at']) ?></time>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php $current = $block->getData('current_page'); ?>
+            <?php $total = $block->getData('page_count'); ?>
+            <?php if ($total > 1): ?>
+                <nav class="kramkit-quote__links" aria-label="<?= $escaper->escapeHtmlAttr(__('Quote request pages')) ?>">
+                    <?php if ($current > 1): ?>
+                        <a rel="prev" href="<?= $escaper->escapeUrl(
+                            $block->portalUrl('index', ['_query' => ['p' => $current - 1]])
+                        ) ?>"><?= $escaper->escapeHtml(__('Previous page')) ?></a>
+                    <?php endif; ?>
+                    <span aria-current="page"><?= $escaper->escapeHtml(__('Page %1 of %2', $current, $total)) ?></span>
+                    <?php if ($current < $total): ?>
+                        <a rel="next" href="<?= $escaper->escapeUrl(
+                            $block->portalUrl('index', ['_query' => ['p' => $current + 1]])
+                        ) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+                    <?php endif; ?>
+                </nav>
+            <?php endif; ?>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('You have no guest quote requests in this store.')) ?></p>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

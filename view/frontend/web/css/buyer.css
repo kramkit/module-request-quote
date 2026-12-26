@@ -1,0 +1,383 @@
+.kramkit-quote {
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
+}
+
+.kramkit-quote h2 {
+    margin-block: 0 1rem;
+}
+
+.kramkit-quote__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    border-block: 1px solid #ccc;
+    padding-block: 1rem;
+    margin: 0;
+}
+
+.kramkit-quote__summary dd {
+    margin: 0;
+}
+
+.kramkit-quote__table {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.kramkit-quote__table .table {
+    margin-bottom: 1rem;
+}
+
+.kramkit-quote__table th,
+.kramkit-quote__table td,
+.kramkit-quote__text {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-quote__sku,
+.kramkit-quote__text {
+    display: block;
+    font-weight: normal;
+}
+
+.kramkit-quote__text {
+    white-space: pre-wrap;
+}
+
+.kramkit-quote__amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kramkit-quote__previous-price {
+    display: block;
+    color: #555;
+    font-size: .9em;
+    margin-block-start: .3rem;
+    white-space: normal;
+}
+
+.kramkit-quote__subtotal {
+    background: #f5f5f5;
+    padding: 1.2rem 1.5rem;
+}
+
+.kramkit-quote__subtotal h3 {
+    margin-block: 0 .8rem;
+}
+
+.kramkit-quote__offer-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem 2.5rem;
+    margin-block: 0 .8rem;
+}
+
+.kramkit-quote__offer-totals dd {
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+.kramkit-quote__subtotal p:last-child,
+.kramkit-quote__accepted {
+    margin-bottom: 0;
+}
+
+.kramkit-quote__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .6rem 1.5rem;
+}
+
+.kramkit-quote__review-action {
+    margin-block: .8rem;
+}
+
+.kramkit-quote__response {
+    margin-bottom: 1.5rem;
+}
+
+.kramkit-quote__response label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: .5rem;
+}
+
+.kramkit-quote__response textarea {
+    max-width: 50ch;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.kramkit-quote__response > button {
+    margin-top: .8rem;
+}
+
+.kramkit-quote__timeline {
+    border-inline-start: 2px solid #ccc;
+    list-style: none;
+    margin: 0;
+    padding-inline-start: 1.5rem;
+}
+
+.kramkit-quote__timeline > li {
+    padding-block: .5rem 1rem;
+}
+
+.kramkit-quote__timeline p {
+    margin-block: .5rem;
+}
+
+.kramkit-quote__timeline .kramkit-quote__links a {
+    text-decoration: underline;
+    text-underline-offset: .16em;
+}
+
+.kramkit-quote__timeline .kramkit-quote__links a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: .25rem;
+}
+
+.kramkit-quote__timeline summary {
+    cursor: pointer;
+}
+
+.kramkit-quote__mobile-label {
+    display: none;
+}
+
+.kramkit-quote > * {
+    min-width: 0;
+}
+
+.kramkit-quote__checkout {
+    max-width: 65ch;
+}
+
+.kramkit-quote__checkout .fieldset {
+    min-width: 0;
+    margin: 0 0 2rem;
+}
+
+.kramkit-quote__checkout .legend {
+    padding-bottom: .6rem;
+    white-space: normal;
+}
+
+.kramkit-quote__checkout .field select {
+    width: 100%;
+}
+
+.kramkit-quote__review-address {
+    margin-block: .5rem 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-quote__checkout button {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.kramkit-quote__checkout .kramkit-quote__subtotal {
+    margin-bottom: 2rem;
+}
+
+.kramkit-quote__checkout-items > li {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-quote-list button {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.kramkit-quote-list .message {
+    margin-block: 0;
+}
+
+.kramkit-quote-list__edit,
+.kramkit-quote-list__sources {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.kramkit-quote-list__panel,
+.kramkit-quote-list__line {
+    box-sizing: border-box;
+    min-width: 0;
+    border: 1px solid #ccc;
+    padding: 1.4rem;
+    margin: 0;
+}
+
+.kramkit-quote-list__panel h3 {
+    margin-block-start: 0;
+}
+
+.kramkit-quote-list__line legend {
+    font-size: 1.6rem;
+    font-weight: 600;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    padding-inline: .4rem;
+}
+
+.kramkit-quote-list__line .field,
+.kramkit-quote-list__note,
+.kramkit-quote-list__meta {
+    min-width: 0;
+}
+
+.kramkit-quote-list__meta {
+    margin-block-end: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-quote-list__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .8rem 1rem;
+}
+
+.kramkit-quote-list__note,
+.kramkit-quote-list__remove {
+    grid-column: 1 / -1;
+}
+
+.kramkit-quote-list .label {
+    display: block;
+    font-weight: 600;
+    margin-block-end: .4rem;
+}
+
+.kramkit-quote-list__remove label {
+    cursor: pointer;
+}
+
+.kramkit-quote-list textarea {
+    max-width: 100%;
+    resize: vertical;
+}
+
+.kramkit-quote-list__message {
+    max-width: 66ch;
+}
+
+.kramkit-quote-list__panel button {
+    margin-block-start: .8rem;
+}
+
+@media (min-width: 900px) {
+    .kramkit-quote-list__sources {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .kramkit-quote-list__fields {
+        grid-template-columns: minmax(8em, 1fr) minmax(9em, 1fr) minmax(0, 2fr);
+    }
+
+    .kramkit-quote-list__note {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 767px) {
+    .kramkit-quote__responsive thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .kramkit-quote__responsive,
+    .kramkit-quote__responsive tbody,
+    .kramkit-quote__responsive tbody tr {
+        display: block;
+    }
+
+    .kramkit-quote__responsive tbody tr {
+        border-block-start: 1px solid #ccc;
+        padding-block: 1rem;
+    }
+
+    .kramkit-quote__responsive tbody tr > th,
+    .kramkit-quote__responsive tbody tr > td {
+        display: block;
+        border: 0;
+        padding: .35rem 0;
+        white-space: normal;
+    }
+
+    .kramkit-quote__mobile-label {
+        display: inline-block;
+        font-weight: 600;
+        margin-inline-end: .5rem;
+    }
+
+    .kramkit-quote__previous-price {
+        margin-block-start: .1rem;
+    }
+}
+
+.kramkit-quote__counter {
+    min-width: 0;
+    margin-block: 1rem;
+    border: 1px solid #ccd2da;
+    border-radius: .4rem;
+    padding: 1rem;
+}
+
+.kramkit-quote__counter summary {
+    display: list-item;
+    min-height: 2.5rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kramkit-quote__counter summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: .25rem;
+}
+
+.kramkit-quote__counter-item {
+    min-width: 0;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    border: 0;
+}
+
+.kramkit-quote__counter-item legend {
+    width: 100%;
+    border-top: 1px solid #dde2e7;
+    padding: 1rem 0 .25rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-quote__counter-fields {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.kramkit-quote__counter-fields input,
+.kramkit-quote__counter-fields textarea {
+    display: block;
+    width: 100%;
+    margin-top: .35rem;
+    box-sizing: border-box;
+    border: 1px solid #8c9399;
+    padding: .6rem;
+    font: inherit;
+    font-weight: 400;
+}
+
+.kramkit-quote__feedback {
+    padding-inline-start: 1.4rem;
+    overflow-wrap: anywhere;
+}

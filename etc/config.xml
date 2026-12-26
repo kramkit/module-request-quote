@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_requestquote>
+            <general>
+                <enabled>0</enabled>
+                <listing>1</listing>
+                <report_ttl>120</report_ttl>
+                <guest>0</guest>
+                <sales_enabled>0</sales_enabled>
+                <checkout>1</checkout>
+                <notifications>0</notifications>
+                <event_feed>0</event_feed>
+                <daily_limit>20</daily_limit>
+            </general>
+            <margin>
+                <enabled>0</enabled>
+                <minimum>20</minimum>
+                <independent_approval>0</independent_approval>
+            </margin>
+            <reminders>
+                <enabled>0</enabled>
+                <buyer_hours>24</buyer_hours>
+                <sales_hours>24</sales_hours>
+            </reminders>
+            <stripe>
+                <enabled>0</enabled>
+                <test>1</test>
+                <secret backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <webhook backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+            </stripe>
+            <sales_reply>
+                <template_1/>
+                <template_2/>
+                <template_3/>
+            </sales_reply>
+        </kramkit_requestquote>
+        <payment>
+            <kramkit_rfq_stripe>
+                <active>1</active>
+                <model>KramKit\RequestQuote\Model\Payment\Method</model>
+                <title>Card via Stripe Checkout</title>
+                <order_status>pending_payment</order_status>
+                <payment_action>order</payment_action>
+                <sort_order>999</sort_order>
+            </kramkit_rfq_stripe>
+        </payment>
+    </default>
+</config>

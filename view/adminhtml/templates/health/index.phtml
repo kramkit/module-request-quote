@@ -1,0 +1,96 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Store\Model\Store|null $store */
+$store = $block->getData('store');
+$storeId = $store ? (int)$store->getId() : 0;
+$cron = $block->getData('cron');
+?>
+<?php if ($store): ?>
+    <div class="admin__data-grid-toolbar">
+        <form method="get" action="<?= $escaper->escapeUrl($block->getUrl('kramkit_requestquote/health/index')) ?>">
+            <label class="admin__field-label" for="kramkit-quote-health-store">
+                <?= $escaper->escapeHtml(__('Store View')) ?>
+            </label>
+            <select class="admin__control-select" id="kramkit-quote-health-store" name="store_id">
+                <?php foreach ($block->getData('stores') as $option): ?>
+                    <option value="<?= (int)$option->getId() ?>" <?= $storeId === (int)$option->getId() ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml(__('%1 (%2)', $option->getName(), $option->getCode())) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Check Health')) ?></button>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_config/edit', [
+                'section' => 'kramkit_requestquote', 'store' => $store->getCode(),
+            ])) ?>"><?= $escaper->escapeHtml(__('Open Configuration')) ?></a>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl(
+                'kramkit_requestquote/request/index',
+                ['store_id' => $storeId]
+            )) ?>"><?= $escaper->escapeHtml(__('Open Quote Inbox')) ?></a>
+        </form>
+    </div>
+    <?php if (!$store->getIsActive()): ?>
+        <div class="message message-warning">
+            <?= $escaper->escapeHtml(__('This store view is inactive. The table shows its saved configuration.')) ?>
+        </div>
+    <?php endif; ?>
+    <section class="admin__page-section" aria-labelledby="kramkit-quote-health-feature-title">
+        <div class="admin__page-section-title">
+            <h2 class="title" id="kramkit-quote-health-feature-title"><?= $escaper->escapeHtml(__('Feature Setup')) ?></h2>
+        </div>
+        <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-labelledby="kramkit-quote-health-feature-title">
+            <table class="data-grid" aria-labelledby="kramkit-quote-health-feature-title">
+                <thead><tr>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Feature')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Next Step')) ?></th>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($block->getData('features') as [$label, $status, $detail]): ?>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml($label) ?></th>
+                        <td><?= $escaper->escapeHtml($status) ?></td>
+                        <td><?= $escaper->escapeHtml($detail ?? '—') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+<?php else: ?>
+    <p><?= $escaper->escapeHtml(__('Create a storefront store view to check quote configuration.')) ?></p>
+<?php endif; ?>
+<section class="admin__page-section" aria-labelledby="kramkit-quote-health-cron-title">
+    <div class="admin__page-section-title">
+        <h2 class="title" id="kramkit-quote-health-cron-title"><?= $escaper->escapeHtml(__('Magento Cron')) ?></h2>
+    </div>
+    <p><?= $escaper->escapeHtml(__('These jobs run for the whole installation. The table shows up to 24 hours of retained results.')) ?></p>
+    <?php if ($cron === null): ?>
+        <div class="message message-warning">
+            <?= $escaper->escapeHtml(__('Cron records could not be read. Check the Magento cron setup and try again.')) ?>
+        </div>
+    <?php else: ?>
+        <div class="admin__data-grid-wrap kramkit-table-scroll" tabindex="0" role="region"
+                 aria-labelledby="kramkit-quote-health-cron-title">
+            <table class="data-grid" aria-labelledby="kramkit-quote-health-cron-title">
+                <thead><tr>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Job')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Last Successful Scheduled Time (UTC)')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Next Step')) ?></th>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($cron as [$label, $status, $success, $detail]): ?>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml($label) ?></th>
+                        <td><?= $escaper->escapeHtml($status) ?></td>
+                        <td><?= $escaper->escapeHtml($success ?? '—') ?></td>
+                        <td><?= $escaper->escapeHtml($detail) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>

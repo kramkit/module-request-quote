@@ -1,0 +1,99 @@
+<?php
+/** @var \KramKit\RequestQuote\Block\Buyer\QuotePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$requests = $block->getData('requests');
+$currentPage = $block->getData('current_page');
+$pageCount = $block->getData('page_count');
+?>
+<div class="kramkit-quote">
+    <?php if ($requests): ?>
+        <div class="kramkit-quote__table" role="region"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Quote requests')) ?>" tabindex="0">
+            <table class="data table kramkit-quote__responsive">
+                <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Request')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Submitted (UTC)')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Last updated (UTC)')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($requests as $request): ?>
+                    <?php $submittedAt = $block->dateTimeAttribute($request['created_at']); ?>
+                    <?php $updatedAt = $block->dateTimeAttribute($request['updated_at']); ?>
+                    <tr>
+                        <th scope="row">
+                            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                                'requestquote/request/view',
+                                ['id' => (int)$request['request_id'], '_secure' => true]
+                            )) ?>">
+                                <?= $escaper->escapeHtml(__('Request #%1', $request['request_id'])) ?>
+                            </a>
+                        </th>
+                        <td>
+                            <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                <?= $escaper->escapeHtml(__('Status')) ?>
+                            </span>
+                            <?= $escaper->escapeHtml($block->statusLabel($request['status'])) ?>
+                            <?php if ($request['status'] === 'ordered' && !empty($request['order_increment_id'])): ?>
+                                <span class="kramkit-quote__text">
+                                    <?php if (!empty($request['order_id'])): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->getOrderUrl((int)$request['order_id'])) ?>">
+                                            <?= $escaper->escapeHtml(__('View Order #%1', $request['order_increment_id'])) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Order #%1', $request['order_increment_id'])) ?>
+                                    <?php endif; ?>
+                                </span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                <?= $escaper->escapeHtml(__('Submitted (UTC)')) ?>
+                            </span>
+                            <time datetime="<?= $escaper->escapeHtmlAttr($submittedAt) ?>">
+                                <?= $escaper->escapeHtml($request['created_at']) ?>
+                            </time>
+                        </td>
+                        <td>
+                            <span class="kramkit-quote__mobile-label" aria-hidden="true">
+                                <?= $escaper->escapeHtml(__('Last updated (UTC)')) ?>
+                            </span>
+                            <time datetime="<?= $escaper->escapeHtmlAttr($updatedAt) ?>">
+                                <?= $escaper->escapeHtml($request['updated_at']) ?>
+                            </time>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($pageCount > 1): ?>
+            <nav class="kramkit-quote__links" aria-label="<?= $escaper->escapeHtmlAttr(__('Quote request pages')) ?>">
+                <?php if ($currentPage > 1): ?>
+                    <a rel="prev" href="<?= $escaper->escapeUrl($block->getUrl(
+                        'requestquote/request/index',
+                        ['_query' => ['p' => $currentPage - 1], '_secure' => true]
+                    )) ?>"><?= $escaper->escapeHtml(__('Previous page')) ?></a>
+                <?php endif; ?>
+                <span aria-current="page">
+                    <?= $escaper->escapeHtml(__('Page %1 of %2', $currentPage, $pageCount)) ?>
+                </span>
+                <?php if ($currentPage < $pageCount): ?>
+                    <a rel="next" href="<?= $escaper->escapeUrl($block->getUrl(
+                        'requestquote/request/index',
+                        ['_query' => ['p' => $currentPage + 1], '_secure' => true]
+                    )) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__('You have no quote requests in this store.')) ?></p>
+    <?php endif; ?>
+    <p>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('requestquote/request/basket', ['_secure' => true])) ?>">
+            <?= $escaper->escapeHtml(__('Open My Quote List')) ?>
+        </a>
+    </p>
+</div>
