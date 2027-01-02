@@ -19,10 +19,10 @@ Composer blocked fresh resolution of the Magento 2.4.9 platform under its policy
 The Assistant is optional. To test this integration on staging, install the matching packages together from the Magento root. Follow the upgrade and cache steps below. Grant only the required Assistant and native configuration permissions. You can review settings locally without an AI account.
 
 ```sh
-composer require kramkit/module-request-quote:1.0.4 kramkit/module-ai-assistant:0.1.2 kramkit/module-core:0.1.2 --with-dependencies
+composer require kramkit/module-request-quote:1.0.4 kramkit/module-ai-assistant:^0.1.3 kramkit/module-core:0.1.2 --with-dependencies
 ```
 
-KramKit AI Assistant 0.1.2 can help you review where shoppers see the quote action. **Show Quote Actions on Product Listings** covers eligible products on category and search results where quoting is enabled. The setting supports default, website and store-view scope.
+KramKit AI Assistant 0.1.3 can help you review where shoppers see the quote action. **Show Quote Actions on Product Listings** covers eligible products on category and search results where quoting is enabled. The setting supports default, website and store-view scope.
 
 On staging, select a store view with the quote workflow enabled. In **Assistant → Settings**, select **Request a Quote**, then preview and apply a listing visibility change. Check category and search results and confirm the configured product-page action still works. Undo the plan and verify the previous listing display.
 
