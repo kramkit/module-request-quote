@@ -1,22 +1,28 @@
 # KramKit Request a Quote
 
-**1.0.4-rc.1 · Release candidate · Magento Open Source · MIT**
+**1.0.4 · Stable release · Magento Open Source · MIT**
 
 A signed-in customer can request prices from the shopping cart or build a separate quote list from catalog products, pasted SKUs and past requests. Sales staff can share a draft, compare buyer targets and send an expiring offer. The buyer reviews the total including shipping and tax, then chooses **Accept and Place Order**. Magento creates one order at the agreed merchandise prices and keeps the customer's normal cart intact.
 
 Order conversion requires a final confirmation from the customer. Publishing an offer, opening the review or upgrading the module never creates an order. A verified guest can request a price and negotiate from the cart, then claim the offer with a matching customer account. Choose an offline method or complete card payment on Stripe Checkout. Payment and order status are separate.
 
-See the [100-client and Stripe recovery results](docs/LoadAndRecovery.md), [guest checkout and load results](docs/GuestCheckoutChecks.md) and [1.0 release checks](docs/ReleaseChecks.md) for the tested versions, observed performance and remaining deployment checks. Use the release candidate on staging. Live payment acceptance remains pending.
+See the [100-client and Stripe recovery results](docs/LoadAndRecovery.md), [guest checkout and load results](docs/GuestCheckoutChecks.md) and [1.0 release checks](docs/ReleaseChecks.md) for the tested versions, observed performance and remaining deployment checks. Test the payment provider on staging before taking live payments.
+
+## Release verification
+
+A clean Magento Open Source 2.4.8-p5 installation used the applicable Adobe patches, `magento/magento-jwt-framework:2.0.3`, PHP 8.4, MySQL 8.4, OpenSearch 3.10.1 and Composer 2.11.4. Tests covered Magento Admin and Luma with seven KramKit modules installed. Overlapping checkouts for one unit produced one order and one reservation with either buyer winning. Parallel confirmations of one offer returned the same order and preserved the active cart.
+
+Composer blocked fresh resolution of the Magento 2.4.9 platform under its policy for `predis/predis`. Keep the policy enabled. Verify any custom checkout, asynchronous reservation flow and live payment provider separately before rollout.
 
 ## Review settings with AI Assistant
 
-The Assistant is optional. To test this integration on staging, install the matching candidates together from the Magento root. Follow the upgrade and cache steps below. Grant only the required Assistant and native configuration permissions. You can review settings locally without an AI account.
+The Assistant is optional. To test this integration on staging, install the matching packages together from the Magento root. Follow the upgrade and cache steps below. Grant only the required Assistant and native configuration permissions. You can review settings locally without an AI account.
 
 ```sh
-composer require kramkit/module-request-quote:1.0.4-rc.1 kramkit/module-ai-assistant:0.1.2-rc.2 kramkit/module-core:0.1.2-rc.2 --with-dependencies
+composer require kramkit/module-request-quote:1.0.4 kramkit/module-ai-assistant:0.1.2 kramkit/module-core:0.1.2 --with-dependencies
 ```
 
-KramKit AI Assistant 0.1.2-rc.2 can help you review where shoppers see the quote action. **Show Quote Actions on Product Listings** covers eligible products on category and search results where quoting is enabled. The setting supports default, website and store-view scope.
+KramKit AI Assistant 0.1.2 can help you review where shoppers see the quote action. **Show Quote Actions on Product Listings** covers eligible products on category and search results where quoting is enabled. The setting supports default, website and store-view scope.
 
 On staging, select a store view with the quote workflow enabled. In **Assistant → Settings**, select **Request a Quote**, then preview and apply a listing visibility change. Check category and search results and confirm the configured product-page action still works. Undo the plan and verify the previous listing display.
 
@@ -49,17 +55,17 @@ On staging, select a store view with the quote workflow enabled. In **Assistant 
 
 ## Install in an isolated store
 
-Install the exact prerelease from the Magento project root on staging. Configure Adobe Commerce Marketplace repository access if the project still needs to resolve Magento dependencies.
+Install the release from the Magento project root on staging. Configure Adobe Commerce Marketplace repository access if the project still needs to resolve Magento dependencies.
 
 ```sh
-composer require kramkit/module-request-quote:1.0.4-rc.1
+composer require kramkit/module-request-quote:1.0.4
 ```
 
 Then follow the setup and validation steps below. Keep one module installation per store.
 
-The package is `kramkit/module-request-quote` and the Magento module is `KramKit_RequestQuote`. The 1.0.3 staging checks used Magento Open Source 2.4.9, PHP 8.4 and Luma. The 1.0.0 checks also covered Hyvä 1.5.7. Use the Magento 2.4.9 synchronous order workflow with Magento Inventory Sales 1.3.4 or a compatible later 1.x release that includes inventory locks. Enable Inventory Reservations API alongside Inventory Sales. Enable the core Checkout Agreements, Offline Payments, Sales Rule, GraphQl and Webapi modules. The request, checkout and sales tables must use the same transactional database connection. Verify the installed packages against [composer.json](composer.json). Enable BCMath, Intl, JSON and mbstring. Keep the Magento Authorization and User modules enabled for sales assignments. No KramKit service or additional KramKit module is required.
+The package is `kramkit/module-request-quote` and the Magento module is `KramKit_RequestQuote`. The 1.0.3 staging checks used Magento Open Source 2.4.9, PHP 8.4 and Luma. The 1.0.0 checks also covered Hyvä 1.5.7. Use synchronous checkout with Inventory Sales 1.3.3-p3 or later and Inventory Reservations 1.2.4 or later within the supported 1.x versions. Earlier platforms use shared database locks across store views when quote checkout is enabled. Inventory Sales 1.3.4 supplies its own checkout locks. Enable Inventory Reservations API alongside Inventory Sales. Enable the core Checkout Agreements, Offline Payments, Sales Rule, GraphQl and Webapi modules. The request, checkout and sales tables must use the same transactional database connection. Verify the installed packages against [composer.json](composer.json). Enable BCMath, Intl, JSON and mbstring. Keep the Magento Authorization and User modules enabled for sales assignments. No KramKit service or additional KramKit module is required.
 
-Extract the archive contents under `app/code/KramKit/RequestQuote/`. Confirm that `registration.php`, `composer.json` and `etc/module.xml` are directly inside this directory. From the Magento root run the following.
+For manual installation only, extract the archive contents under `app/code/KramKit/RequestQuote/`. Confirm that `registration.php`, `composer.json` and `etc/module.xml` are directly inside this directory. From the Magento root run the following.
 
 ```sh
 php bin/magento module:enable KramKit_RequestQuote

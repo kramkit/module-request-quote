@@ -1,5 +1,11 @@
 # Change log
 
+## 1.0.4 · 2027-01-02
+
+Install alongside Inventory Sales 1.3.3-p3 on Magento Open Source 2.4.8-p5. Shared inventory locks now coordinate standard checkout and quoted orders. Both paths refresh reservation quantities after waiting for a lock. Installations with native inventory locks keep the platform checkout plugin.
+
+Review quote action visibility on category and search results with AI Assistant 0.1.2. See [release verification](README.md#release-verification) and the [concurrent checkout test](docs/Verification.md#compete-for-the-last-unit).
+
 ## 1.0.4-rc.1 · 2027-01-02
 
 Review quote action visibility on category and search results from KramKit AI Assistant 0.1.2-rc.2. The listing setting supports default, website and store-view scope and applies where quoting is enabled.

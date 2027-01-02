@@ -9,7 +9,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\InventoryApi\Api\Data\StockInterface;
 use Magento\InventoryCatalogApi\Model\GetSkusByProductIdsInterface;
 use Magento\InventorySales\Model\ReservationExecutionInterface;
-use Magento\InventorySales\Model\ResourceModel\AcquireInventoryLock;
+use KramKit\RequestQuote\Model\Checkout\InventoryLock;
 use Magento\InventorySalesApi\Model\StockByWebsiteIdResolverInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
@@ -20,7 +20,7 @@ use Psr\Log\NullLogger;
 final class CheckoutInventoryTest extends TestCase
 {
     #[DataProvider('outcomes')]
-    public function testReleasesOnlyAcquiredLocksAcrossSubmissionOutcomes(string $outcome, array $expected): void
+    public function testReleasesOnlyAcquiredLocksAcrossSubmissionOutcomes(string $outcome, array $expected, bool $native = true): void
     {
         $skus = $this->createMock(GetSkusByProductIdsInterface::class);
         $skus->expects(self::once())->method('execute')->with([3, 4])->willReturn([3 => 'Z', 4 => 'A']);
@@ -34,8 +34,11 @@ final class CheckoutInventoryTest extends TestCase
         $store->method('getWebsiteId')->willReturn(2);
         $stores = $this->createMock(StoreManagerInterface::class);
         $stores->expects(self::once())->method('getStore')->with(1)->willReturn($store);
-        $locks = $this->createMock(AcquireInventoryLock::class);
+        $locks = $this->createMock(InventoryLock::class);
+        $locks->method('isNative')->willReturn($native);
         $events = [];
+        $locks->expects($outcome === 'busy' ? self::never() : self::once())->method('refresh')
+            ->with($native ? ['Z', 'A'] : ['A', 'Z'], 8);
         $locks->expects(self::exactly(2))->method('execute')->willReturnCallback(
             static function (string $sku, int $stock) use (&$events, $outcome): bool {
                 $events[] = "+$stock$sku";
@@ -75,7 +78,12 @@ final class CheckoutInventoryTest extends TestCase
     public static function outcomes(): array
     {
         $all = ['+8Z', '+8A', 'submit', '-8A', '-8Z'];
-        return [['success', $all], ['failed', $all], ['busy', ['+8Z', '+8A', '-8Z']]];
+        return [
+            ['success', $all],
+            ['failed', $all],
+            ['busy', ['+8Z', '+8A', '-8Z']],
+            ['success', ['+8A', '+8Z', 'submit', '-8Z', '-8A'], false],
+        ];
     }
 
     public function testRemovedProductReportsOfferAvailabilityInsteadOfAMissingRequest(): void
@@ -84,7 +92,7 @@ final class CheckoutInventoryTest extends TestCase
         $skus->method('execute')->willThrowException(new NoSuchEntityException(__('Product deleted.')));
         $reservations = $this->createStub(ReservationExecutionInterface::class);
         $reservations->method('isDeferred')->willReturn(true);
-        $locks = $this->createMock(AcquireInventoryLock::class);
+        $locks = $this->createMock(InventoryLock::class);
         $locks->expects(self::never())->method('execute');
         $inventory = new Inventory(
             $skus,

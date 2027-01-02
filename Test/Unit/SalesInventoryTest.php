@@ -14,22 +14,33 @@ use RuntimeException;
 
 class SalesInventoryTest extends TestCase
 {
+    /** Inventory Sales API on 2.4.8 does not expose the separate available-quantity reader. */
+    private function quantityReader(): string
+    {
+        return interface_exists(GetProductAvailableQtyInterface::class)
+            ? GetProductAvailableQtyInterface::class
+            : GetReservationsQuantityInterface::class;
+    }
+
     public function testKeepsReadsSeparateBySkuStockAndService(): void
     {
         $plugin = new SalesInventory();
-        $available = $this->createMock(GetProductAvailableQtyInterface::class);
+        $available = $this->createMock($this->quantityReader());
         $available->expects(self::exactly(3))->method('execute')->willReturnMap([
-            ['SKU-A', 1, null],
+            ['SKU-A', 1, 1.0],
             ['SKU-A', 2, 0.0],
             ['12345', 1, 2.5],
         ]);
-        $otherAvailable = $this->createMock(GetProductAvailableQtyInterface::class);
+        $otherAvailable = $this->createMock($this->quantityReader());
         $otherAvailable->expects(self::once())->method('execute')->with('SKU-A', 1)->willReturn(5.0);
         $reservations = $this->createMock(GetReservationsQuantityInterface::class);
         $reservations->expects(self::once())->method('execute')->with('SKU-A', 1)->willReturn(-1.0);
         $stock = $this->createMock(GetStockItemDataInterface::class);
         $stockData = ['quantity' => 3.0, 'is_salable' => 1];
-        $stock->expects(self::once())->method('execute')->with('SKU-A', 1)->willReturn($stockData);
+        $stock->expects(self::exactly(2))->method('execute')->willReturnMap([
+            ['SKU-A', 1, $stockData],
+            ['SKU-A', 2, null],
+        ]);
 
         $this->within($plugin, ['SKU-A', '12345'], static function () use (
             $plugin,
@@ -40,12 +51,13 @@ class SalesInventoryTest extends TestCase
             $stockData
         ): void {
             $reads = [
-                [$available, 'SKU-A', 1, null],
+                [$available, 'SKU-A', 1, 1.0],
                 [$available, 'SKU-A', 2, 0.0],
                 [$available, '12345', 1, 2.5],
                 [$otherAvailable, 'SKU-A', 1, 5.0],
                 [$reservations, 'SKU-A', 1, -1.0],
                 [$stock, 'SKU-A', 1, $stockData],
+                [$stock, 'SKU-A', 2, null],
             ];
             for ($pass = 0; $pass < 2; $pass++) {
                 foreach ($reads as [$service, $sku, $stockId, $expected]) {
@@ -116,7 +128,7 @@ class SalesInventoryTest extends TestCase
     public function testAReadThatThrowsCanBeRetriedInsideTheScope(): void
     {
         $plugin = new SalesInventory();
-        $service = $this->createStub(GetProductAvailableQtyInterface::class);
+        $service = $this->createStub($this->quantityReader());
         $failure = new RuntimeException('Inventory read failed.');
         $calls = 0;
         $proceed = static function () use (&$calls, $failure): float {
@@ -147,7 +159,7 @@ class SalesInventoryTest extends TestCase
 
     private function inventoryReader(SalesInventory $plugin): callable
     {
-        $service = $this->createStub(GetProductAvailableQtyInterface::class);
+        $service = $this->createStub($this->quantityReader());
         $calls = 0;
         $service->method('execute')->willReturnCallback(static function () use (&$calls): float {
             return (float)++$calls;

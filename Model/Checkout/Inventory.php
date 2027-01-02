@@ -7,7 +7,6 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\InventoryCatalogApi\Model\GetSkusByProductIdsInterface;
 use Magento\InventorySales\Model\ReservationExecutionInterface;
-use Magento\InventorySales\Model\ResourceModel\AcquireInventoryLock;
 use Magento\InventorySalesApi\Model\StockByWebsiteIdResolverInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -20,7 +19,7 @@ class Inventory
         private readonly ReservationExecutionInterface $reservations,
         private readonly StockByWebsiteIdResolverInterface $stocks,
         private readonly StoreManagerInterface $stores,
-        private readonly AcquireInventoryLock $locks,
+        private readonly InventoryLock $locks,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -41,6 +40,16 @@ class Inventory
                 }
             }
         }
+        return $this->synchronize($storeId, $ids, $submit);
+    }
+
+    public function requiresCheckoutGuard(): bool
+    {
+        return !$this->locks->isNative() && $this->reservations->isDeferred();
+    }
+
+    public function synchronize(int $storeId, array $ids, callable $submit): mixed
+    {
         $ids = array_values(array_unique($ids));
         if (!$ids) {
             throw new LocalizedException(__('A quoted product is no longer available.'));
@@ -55,15 +64,19 @@ class Inventory
         }
         $website = (int)$this->stores->getStore($storeId)->getWebsiteId();
         $stock = (int)$this->stocks->execute($website)->getStockId();
+        // Keep the platform lookup order for native locks. Older installations use a common order across carts.
+        if (!$this->locks->isNative()) {
+            sort($skus, SORT_STRING);
+        }
         $held = [];
         try {
-            // Use the SKU lookup order used by native checkout to avoid taking overlapping locks in reverse order.
             foreach ($skus as $sku) {
                 if (!$this->locks->execute($sku, $stock)) {
-                    throw new LocalizedException(__('The items are being updated. Review the offer and try again.'));
+                    throw new LocalizedException(__('The items are being updated. Please try again.'));
                 }
                 $held[] = $sku;
             }
+            $this->locks->refresh($held, $stock);
             return $submit();
         } finally {
             foreach (array_reverse($held) as $sku) {
