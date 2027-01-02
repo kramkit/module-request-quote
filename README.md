@@ -1,12 +1,18 @@
 # KramKit Request a Quote
 
-**1.0.3-rc.1 · Release candidate · Magento Open Source · MIT**
+**1.0.4-rc.1 · Release candidate · Magento Open Source · MIT**
 
 A signed-in customer can request prices from the shopping cart or build a separate quote list from catalog products, pasted SKUs and past requests. Sales staff can share a draft, compare buyer targets and send an expiring offer. The buyer reviews the total including shipping and tax, then chooses **Accept and Place Order**. Magento creates one order at the agreed merchandise prices and keeps the customer's normal cart intact.
 
 Order conversion requires a final confirmation from the customer. Publishing an offer, opening the review or upgrading the module never creates an order. A verified guest can request a price and negotiate from the cart, then claim the offer with a matching customer account. Choose an offline method or complete card payment on Stripe Checkout. Payment and order status are separate.
 
 See the [100-client and Stripe recovery results](docs/LoadAndRecovery.md), [guest checkout and load results](docs/GuestCheckoutChecks.md) and [1.0 release checks](docs/ReleaseChecks.md) for the tested versions, observed performance and remaining deployment checks. Use the release candidate on staging. Live payment acceptance remains pending.
+
+## Review settings with AI Assistant
+
+KramKit AI Assistant 0.1.2-rc.2 can help you review where shoppers see the quote action. **Show Quote Actions on Product Listings** covers eligible products on category and search results where quoting is enabled. The setting supports default, website and store-view scope.
+
+On staging, select a store view with the quote workflow enabled. In **Assistant → Settings**, select **Request a Quote**, then preview and apply a listing visibility change. Check category and search results and confirm the configured product-page action still works. Undo the plan and verify the previous listing display.
 
 ## Workflows
 
@@ -40,7 +46,7 @@ See the [100-client and Stripe recovery results](docs/LoadAndRecovery.md), [gues
 Install the exact prerelease from the Magento project root on staging. Configure Adobe Commerce Marketplace repository access if the project still needs to resolve Magento dependencies.
 
 ```sh
-composer require kramkit/module-request-quote:1.0.3-rc.1
+composer require kramkit/module-request-quote:1.0.4-rc.1
 ```
 
 Then follow the setup and validation steps below. Keep one module installation per store.
