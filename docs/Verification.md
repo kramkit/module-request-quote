@@ -73,6 +73,19 @@ The script sets the synthetic customer identity in a CLI session, confirms the d
 
 To run two concurrent confirmations, add RFQ_PARALLEL_CONFIRMATION=1 to the command for a fresh offer. Select an offline payment method and disable outgoing email in Magento. The test uses two independent PHP processes and passes one test confirmation through a local pipe. Both must return the same order. Repeat with a configurable product and verify the child SKU and quantity, parent price, and a single stock reservation per purchased SKU.
 
+### Compete for the last unit
+
+This CLI check creates synthetic customers, addresses, catalog items, carts, offers and committed orders. Use a fresh loopback database named with the `magento_test_` prefix, synchronous checkout, en_US, default stock, realtime stock and price indexing, US addresses and an active Admin user with an email ending in `@example.test`. Disable outbound mail, quote notifications and external order integrations. Enable sales offers, order conversion and Check / Money Order. Dispose of the entire fixture afterwards.
+
+```sh
+export RFQ_TEST_DB=magento_test_checkout RFQ_PLACE_TEST_ORDER=1
+test_file=app/code/KramKit/RequestQuote/Test/Integration/competition.php
+php "$test_file" "$PWD" 1 race seller
+RFQ_DELAY=0.16 php "$test_file" "$PWD" 1 race seller
+```
+
+The workers start from a common clock. The optional delay gives regular checkout a head start in seconds. Confirm both winning paths in the output. Each run must have overlapping operations, one order, one reservation, zero remaining salable units and an availability rejection for the other buyer. An overlap failure is inconclusive. Adjust the delay and repeat on a fresh product. Use `parallel-fixture` in place of `race` to prepare a separate offer and active cart for the confirmation replay check above.
+
 ### Exercise both card outcomes in isolation
 
 These checks also **commit real Magento orders and change inventory**. Use the same disposable environment and synthetic customer requirements as the offline test. Install the optional Stripe SDK and configure [card payments](Stripe.md) in test mode. For this isolated CLI check use dummy values starting with `sk_test_` and `whsec_`. Keep cron, external mail and downstream integrations disconnected. The script replaces the SDK HTTP client for its own process. Do not use dummy keys on a shared installation.

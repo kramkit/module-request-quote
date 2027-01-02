@@ -52,6 +52,9 @@
             <argument name="handoff" xsi:type="object">KramKit\RequestQuote\Model\Admin\Handoff\Proxy</argument>
         </arguments>
     </type>
+    <type name="Magento\Quote\Api\CartManagementInterface">
+        <plugin name="kramkit_rfq_checkout_inventory" type="KramKit\RequestQuote\Plugin\CheckoutInventory"/>
+    </type>
     <type name="Magento\SalesRule\Model\Validator">
         <plugin name="kramkit_requestquote_exclude_cart_rules" type="KramKit\RequestQuote\Plugin\QuoteRules"/>
     </type>
