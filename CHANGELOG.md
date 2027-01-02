@@ -1,5 +1,11 @@
 # Change log
 
+## 1.0.4-rc.1 · 2027-01-02
+
+Review quote action visibility on category and search results from KramKit AI Assistant 0.1.2-rc.2. The listing setting supports default, website and store-view scope and applies where quoting is enabled.
+
+Install this prerelease on staging and follow the [Assistant verification steps](README.md#review-settings-with-ai-assistant).
+
 ## 1.0.3-rc.1 — 2026-12-26
 
 Public release candidate for staging and merchant acceptance. The runtime files match the locally tested 1.0.3 build.

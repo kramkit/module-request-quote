@@ -1,0 +1,13 @@
+{
+    "acl": "KramKit_RequestQuote::config",
+    "cache_types": ["block_html", "full_page"],
+    "fields": {
+        "show_listing_quote_actions": {
+            "path": "kramkit_requestquote/general/listing",
+            "title": "Show quote actions on category and search results",
+            "scopes": ["default", "websites", "stores"],
+            "value": true,
+            "reason": "Help shoppers find the existing quote action while browsing eligible listings on stores where quotes are already enabled."
+        }
+    }
+}
